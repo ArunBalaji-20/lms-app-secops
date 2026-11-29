@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DevOps LMS — UI Wireframes</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #6366f1;
+    --accent2: #22d3ee;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #060810;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  /* ── TOC ── */
+  .toc {
+    position: fixed; top: 0; left: 0; width: 200px; height: 100vh;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 16px; overflow-y: auto; z-index: 100;
+  }
+  .toc h3 { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 0; font-size: 12px; }
+  .toc a:hover { color: var(--text); }
+  .toc .section { margin-top: 12px; }
+  /* ── main ── */
+  .main { margin-left: 200px; padding: 32px; }
+  h1 { font-size: 24px; color: var(--text); margin-bottom: 4px; }
+  .subtitle { color: var(--muted); margin-bottom: 40px; }
+  /* ── screen wrapper ── */
+  .screen-section { margin-bottom: 64px; }
+  .screen-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .screen-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .screen-desc { color: var(--muted); margin-bottom: 20px; font-size: 12px; }
+  .screen {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  /* ── chrome bar ── */
+  .chrome {
+    background: #0a0c14;
+    padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #22c55e; }
+  .url-bar {
+    flex: 1; background: var(--surface2); border-radius: 6px;
+    padding: 4px 10px; color: var(--muted); font-size: 11px; margin-left: 8px;
+  }
+  /* ── layout primitives ── */
+  .navbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo { font-weight: 700; font-size: 16px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .nav-logo .icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #0f1117; }
+  .badge { background: var(--accent); color: white; font-size: 10px; padding: 2px 8px; border-radius: 100px; }
+  .badge.admin { background: var(--warning); color: #0f1117; }
+  /* sidebar */
+  .layout { display: flex; height: calc(100% - 56px); min-height: 500px; }
+  .sidebar {
+    width: var(--sidebar-w); background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0; flex-shrink: 0;
+  }
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; padding: 0 16px; margin-bottom: 6px; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 16px; color: var(--muted); cursor: pointer;
+    border-left: 2px solid transparent;
+    font-size: 13px;
+  }
+  .sidebar-item.active { color: var(--text); background: rgba(99,102,241,0.1); border-left-color: var(--accent); }
+  .sidebar-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .icon-sm { width: 16px; height: 16px; border-radius: 3px; background: currentColor; opacity: 0.6; flex-shrink: 0; }
+  .content { flex: 1; padding: 24px; overflow-y: auto; background: var(--bg); }
+  /* cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .stat-val { font-size: 28px; font-weight: 700; color: var(--text); }
+  .stat-label { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .stat-delta { font-size: 11px; color: var(--success); margin-top: 6px; }
+  /* course card */
+  .course-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .course-card:hover { border-color: var(--accent); }
+  .course-thumb {
+    height: 110px; background: linear-gradient(135deg, #1e1b4b, #312e81);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .course-body { padding: 12px; }
+  .course-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .course-meta { color: var(--muted); font-size: 11px; display: flex; gap: 12px; margin-bottom: 10px; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; }
+  .progress-fill.green { background: var(--success); }
+  .progress-label { color: var(--muted); font-size: 10px; margin-top: 4px; display: flex; justify-content: space-between; }
+  /* tag */
+  .tag { background: rgba(99,102,241,0.15); color: var(--accent); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; }
+  .tag.cyan { background: rgba(34,211,238,0.12); color: var(--accent2); }
+  .tag.green { background: rgba(34,197,94,0.12); color: var(--success); }
+  .tag.orange { background: rgba(245,158,11,0.15); color: var(--warning); }
+  /* section headers */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-header h2 { font-size: 16px; font-weight: 600; }
+  .btn { padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 5px; }
+  /* page title */
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 20px; font-weight: 700; }
+  .page-header p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  /* table */
+  .table-wrap { overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  /* form */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 12px; color: var(--text); font-size: 13px;
+  }
+  .form-input:focus { outline: none; border-color: var(--accent); }
+  textarea.form-input { height: 80px; resize: vertical; }
+  /* content viewer */
+  .content-area { display: flex; gap: 0; height: 600px; }
+  .module-sidebar {
+    width: 260px; flex-shrink: 0;
+    background: var(--surface); border-right: 1px solid var(--border);
+    overflow-y: auto;
+  }
+  .module-item { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .module-name { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+  .content-list-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; cursor: pointer; color: var(--muted); font-size: 12px;
+  }
+  .content-list-item.active { background: rgba(99,102,241,0.15); color: var(--text); }
+  .content-list-item.done { color: var(--success); }
+  .check-circle { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 8px; }
+  .check-circle.done { background: var(--success); border-color: var(--success); color: white; }
+  .viewer-main { flex: 1; padding: 24px; overflow-y: auto; }
+  .viewer-content-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .viewer-meta { color: var(--muted); font-size: 11px; margin-bottom: 20px; display: flex; gap: 16px; }
+  .video-placeholder {
+    background: #000; border-radius: 10px; height: 340px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+  .play-btn { width: 60px; height: 60px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  /* login */
+  .login-page { min-height: 500px; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+  .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 380px; text-align: center; }
+  .login-logo { font-size: 36px; margin-bottom: 16px; }
+  .login-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .login-sub { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+  .ms-btn {
+    width: 100%; padding: 12px; border-radius: 8px;
+    background: #0078d4; color: white; font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .ms-logo { font-size: 18px; }
+  .login-footer { color: var(--muted); font-size: 11px; margin-top: 24px; }
+  /* upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 40px;
+    text-align: center; cursor: pointer; transition: border-color 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--accent); }
+  .upload-icon { font-size: 36px; margin-bottom: 12px; }
+  .upload-text { color: var(--muted); font-size: 13px; }
+  .upload-text strong { color: var(--accent); }
+  /* ring chart placeholder */
+  .ring-wrap { display: flex; align-items: center; gap: 20px; }
+  .ring { width: 80px; height: 80px; border-radius: 50%; border: 8px solid var(--border); position: relative; }
+  .ring::after { content: '72%'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--text); }
+  .ring-legend { display: flex; flex-direction: column; gap: 6px; }
+  .ring-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+  .ring-dot { width: 8px; height: 8px; border-radius: 50%; }
+  /* divider */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  /* annotation */
+  .annotation { background: rgba(99,102,241,0.08); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 8px 8px 0; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .annotation strong { color: var(--text); }
+  /* tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 10px 16px; font-size: 13px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  /* search bar */
+  .search-row { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; }
+  .search-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 13px; }
+  /* step indicator */
+  .steps { display: flex; align-items: center; gap: 0; margin-bottom: 28px; }
+  .step { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .step.active .step-num { background: var(--accent); color: white; }
+  .step.done .step-num { background: var(--success); color: white; }
+  .step-line { flex: 1; height: 1px; background: var(--border); margin: 0 8px; }
+  /* analytics bar */
+  .analytics-bar { display: flex; flex-direction: column; gap: 12px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-label { width: 120px; font-size: 11px; color: var(--muted); text-align: right; }
+  .bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; background: var(--accent); }
+  .bar-pct { width: 36px; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- TOC -->
+<nav class="toc">
+  <h3>Wireframes</h3>
+  <div class="section">
+    <a href="#login">1. Login / SSO</a>
+    <a href="#learner-dashboard">2. Learner Dashboard</a>
+    <a href="#course-catalog">3. Course Catalog</a>
+    <a href="#course-viewer">4. Course Viewer</a>
+    <a href="#learning-plans">5. Learning Plans</a>
+    <a href="#admin-dashboard">6. Admin Dashboard</a>
+    <a href="#admin-courses">7. Admin — Courses</a>
+    <a href="#course-editor">8. Course Editor</a>
+    <a href="#import">9. Content Import</a>
+    <a href="#admin-analytics">10. Analytics</a>
+  </div>
+</nav>
+
+<div class="main">
+  <h1>DevOps LMS Portal</h1>
+  <p class="subtitle">UI Wireframes &amp; Component Specification — Internal DevOps Learning Platform</p>
+
+  <!-- ═══════════════════════════════════════════
+       1. LOGIN
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="login">
+    <div class="screen-label">Screen 01</div>
+    <div class="screen-title">Login — Microsoft SSO</div>
+    <div class="screen-desc">Entry point for all users. Single sign-on via Azure AD / Microsoft Entra ID.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/login</div>
+      </div>
+      <div class="login-page">
+        <div class="login-card">
+          <div class="login-logo">🎓</div>
+          <div class="login-title">DevOps Learning Hub</div>
+          <div class="login-sub">Internal training portal for the DevOps &amp; Platform team</div>
+          <button class="ms-btn">
+            <span class="ms-logo">⊞</span>
+            Sign in with Microsoft
+          </button>
+          <div class="login-footer">
+            You'll be redirected to your company's Microsoft login.<br/>
+            Access is restricted to @yourcompany.com accounts.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <strong>Behaviour:</strong> Click triggers NextAuth Azure AD OIDC flow → redirects to Microsoft login → returns with JWT session cookie → redirected to role dashboard (<code>/dashboard</code> for learner, <code>/admin</code> for admin). Role is resolved from Azure AD group claims or DB record.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       2. LEARNER DASHBOARD
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="learner-dashboard">
+    <div class="screen-label">Screen 02</div>
+    <div class="screen-title">Learner Dashboard</div>
+    <div class="screen-desc">Personal learning hub: progress summary, active courses, and recommendations.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/dashboard</div>
+      </div>
+      <!-- Navbar -->
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub</div>
+        <div class="nav-right">
+          <span style="color:var(--muted);font-size:12px;">🔔</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="avatar">MK</div>
+            <div>
+              <div style="font-size:12px;font-weight:600;">Muckesh K</div>
+              <div style="font-size:10px;color:var(--muted);">Learner</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="layout">
+        <!-- Sidebar -->
+        <div class="sidebar">
+          <div class="sidebar-section">
+            <div class="sidebar-item active">🏠 &nbsp; Dashboard</div>
+            <div class="sidebar-item">📚 &nbsp; My Courses</div>
+            <div class="sidebar-item">🗺️ &nbsp; Learning Plans</div>
+            <div class="sidebar-item">📊 &nbsp; My Progress</div>
+          </div>
+          <div class="sidebar-section">
+            <div class="sidebar-label">Explore</div>
+            <div class="sidebar-item">🔍 &nbsp; Course Catalog</div>
+            <div class="sidebar-item">🏷️ &nbsp; Browse by Tag</div>
+          </div>
+        </div>
+        <!-- Main -->
+        <div class="content">
+          <div class="page-header">
+            <h1>Welcome back, Muckesh 👋</h1>
+            <p>Pick up where you left off or explore new courses.</p>
+          </div>
+
+          <!-- Stats row -->
+          <div class="card-grid" style="margin-bottom:24px;">
+            <div class="stat-card">
+              <div class="stat-val">4</div>
+              <div class="stat-label">Courses In Progress</div>
+              <div class="stat-delta">↑ 1 this week</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val">12</div>
+              <div class="stat-label">Modules Completed</div>
+              <div class="stat-delta">↑ 3 this week</div>
+            </div>
+            <div class="stat-card">
+              <div class="ring-wrap">
+                <div class="ring"></div>
+                <div class="ring-legend">
+                  <div class="stat-label">Overall Progress</div>
+                  <div class="ring-item"><div class="ring-dot" style="background:var(--accent)"></div>Completed</div>
+                  <div class="ring-item"><div class="ring-dot" style="background:var(--border)"></div>Remaining</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Continue learning -->
+          <div class="section-header">
+            <h2>Continue Learning</h2>
+            <button class="btn btn-ghost btn-sm">View all →</button>
+          </div>
+          <div class="card-grid" style="margin-bottom:32px;">
+            <!-- Card 1 -->
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#0c4a6e,#0369a1);">🐳</div>
+              <div class="course-body">
+                <div class="course-title">Docker & Containers</div>
+                <div class="course-meta"><span>6 modules</span><span>4.5h</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div>
+                <div class="progress-label"><span>65% complete</span><span>3/6 done</span></div>
+              </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#14532d,#166534);">☸️</div>
+              <div class="course-body">
+                <div class="course-title">Kubernetes Fundamentals</div>
+                <div class="course-meta"><span>8 modules</span><span>6h</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
+                <div class="progress-label"><span>25% complete</span><span>2/8 done</span></div>
+              </div>
+            </div>
+            <!-- Card 3 -->
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#4c1d95,#5b21b6);">🔧</div>
+              <div class="course-body">
+                <div class="course-title">Terraform on AWS</div>
+                <div class="course-meta"><span>5 modules</span><span>3h</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+                <div class="progress-label"><span>40% complete</span><span>2/5 done</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommended -->
+          <div class="section-header">
+            <h2>Recommended for You</h2>
+          </div>
+          <div class="card-grid">
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#7f1d1d,#991b1b);">🔒</div>
+              <div class="course-body">
+                <div class="course-title">AWS IAM &amp; Security</div>
+                <div class="course-meta"><span>5 modules</span><span>3h</span></div>
+                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                  <span class="tag">aws</span><span class="tag cyan">security</span>
+                </div>
+              </div>
+            </div>
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#1c1917,#292524);">🔄</div>
+              <div class="course-body">
+                <div class="course-title">CI/CD with GitHub Actions</div>
+                <div class="course-meta"><span>4 modules</span><span>2.5h</span></div>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <span class="tag">ci/cd</span><span class="tag green">beginner</span>
+                </div>
+              </div>
+            </div>
+            <div class="course-card">
+              <div class="course-thumb" style="background:linear-gradient(135deg,#0f172a,#1e293b);">📊</div>
+              <div class="course-body">
+                <div class="course-title">Prometheus &amp; Grafana</div>
+                <div class="course-meta"><span>6 modules</span><span>5h</span></div>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <span class="tag">observability</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       3. COURSE CATALOG
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="course-catalog">
+    <div class="screen-label">Screen 03</div>
+    <div class="screen-title">Course Catalog</div>
+    <div class="screen-desc">Browse all available courses with search and tag filtering.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/catalog</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub</div>
+        <div class="nav-right"><div class="avatar">MK</div></div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-item">🏠 &nbsp; Dashboard</div>
+          <div class="sidebar-item">📚 &nbsp; My Courses</div>
+          <div class="sidebar-item">🗺️ &nbsp; Learning Plans</div>
+          <div class="sidebar-item active">🔍 &nbsp; Course Catalog</div>
+        </div>
+        <div class="content">
+          <div class="page-header">
+            <h1>Course Catalog</h1>
+            <p>All available courses — click to enroll or continue learning.</p>
+          </div>
+          <!-- Search + filters -->
+          <div class="search-row">
+            <input class="search-input" placeholder="🔍  Search courses..." readonly />
+            <button class="btn btn-ghost btn-sm">All Tags ▾</button>
+            <button class="btn btn-ghost btn-sm">All Levels ▾</button>
+            <button class="btn btn-ghost btn-sm">Sort: Newest ▾</button>
+          </div>
+          <!-- Filter chips -->
+          <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+            <span class="tag" style="cursor:pointer;">all</span>
+            <span class="tag cyan" style="cursor:pointer;">docker</span>
+            <span class="tag cyan" style="cursor:pointer;">kubernetes</span>
+            <span class="tag cyan" style="cursor:pointer;">terraform</span>
+            <span class="tag cyan" style="cursor:pointer;">aws</span>
+            <span class="tag cyan" style="cursor:pointer;">ci/cd</span>
+            <span class="tag cyan" style="cursor:pointer;">observability</span>
+            <span class="tag cyan" style="cursor:pointer;">security</span>
+          </div>
+          <!-- Grid -->
+          <div class="card-grid">
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#0c4a6e,#0369a1);">🐳</div><div class="course-body"><div class="course-title">Docker &amp; Containers</div><div class="course-meta"><span>6 modules</span><span>4.5h</span><span class="tag green">beginner</span></div><div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div><div class="progress-label"><span>65%</span></div></div></div>
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#14532d,#166534);">☸️</div><div class="course-body"><div class="course-title">Kubernetes Fundamentals</div><div class="course-meta"><span>8 modules</span><span>6h</span><span class="tag orange">intermediate</span></div><div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div><div class="progress-label"><span>25%</span></div></div></div>
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#4c1d95,#5b21b6);">🔧</div><div class="course-body"><div class="course-title">Terraform on AWS</div><div class="course-meta"><span>5 modules</span><span>3h</span><span class="tag orange">intermediate</span></div><div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div><div class="progress-label"><span>40%</span></div></div></div>
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#7f1d1d,#991b1b);">🔒</div><div class="course-body"><div class="course-title">AWS IAM &amp; Security</div><div class="course-meta"><span>5 modules</span><span>3h</span><span class="tag orange">intermediate</span></div></div></div>
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#1c1917,#292524);">🔄</div><div class="course-body"><div class="course-title">CI/CD with GitHub Actions</div><div class="course-meta"><span>4 modules</span><span>2.5h</span><span class="tag green">beginner</span></div></div></div>
+            <div class="course-card"><div class="course-thumb" style="background:linear-gradient(135deg,#0f172a,#1e293b);">📊</div><div class="course-body"><div class="course-title">Prometheus &amp; Grafana</div><div class="course-meta"><span>6 modules</span><span>5h</span><span class="tag orange">intermediate</span></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       4. COURSE VIEWER
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="course-viewer">
+    <div class="screen-label">Screen 04</div>
+    <div class="screen-title">Course Viewer — Content Player</div>
+    <div class="screen-desc">Split-panel layout: left = module/content navigation, right = content area. Supports YouTube embeds, PDF, markdown, and external links.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/courses/docker-containers/learn</div>
+      </div>
+      <div class="navbar" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="nav-logo"><div class="icon">🎓</div></div>
+          <span style="color:var(--muted);font-size:12px;">← Back to catalog</span>
+          <span style="color:var(--muted);">/</span>
+          <span style="font-size:13px;font-weight:600;">Docker &amp; Containers</span>
+        </div>
+        <div class="nav-right">
+          <div style="font-size:12px;color:var(--muted);">65% complete</div>
+          <div class="progress-bar" style="width:120px;"><div class="progress-fill" style="width:65%;"></div></div>
+          <div class="avatar">MK</div>
+        </div>
+      </div>
+      <div class="content-area">
+        <!-- Module/Content sidebar -->
+        <div class="module-sidebar">
+          <!-- Module 1 -->
+          <div class="module-item">
+            <div class="module-name" style="color:var(--text);">1. Docker Basics</div>
+            <div class="content-list-item done"><div class="check-circle done">✓</div>What is Docker?</div>
+            <div class="content-list-item done"><div class="check-circle done">✓</div>Installing Docker</div>
+            <div class="content-list-item active"><div class="check-circle" style="border-color:var(--accent);color:var(--accent);">▶</div>Docker Architecture</div>
+          </div>
+          <!-- Module 2 -->
+          <div class="module-item">
+            <div class="module-name" style="color:var(--muted);">2. Images &amp; Containers</div>
+            <div class="content-list-item"><div class="check-circle"></div>Building Images</div>
+            <div class="content-list-item"><div class="check-circle"></div>Dockerfile Guide</div>
+            <div class="content-list-item"><div class="check-circle"></div>Official Docs ↗</div>
+          </div>
+          <!-- Module 3 -->
+          <div class="module-item">
+            <div class="module-name" style="color:var(--muted);">3. Docker Compose</div>
+            <div class="content-list-item"><div class="check-circle"></div>Intro to Compose</div>
+            <div class="content-list-item"><div class="check-circle"></div>Multi-service Setup</div>
+          </div>
+          <div class="module-item" style="border:none;">
+            <div class="module-name" style="color:var(--muted);">4. Networking</div>
+            <div class="content-list-item"><div class="check-circle"></div>Bridge Networks</div>
+          </div>
+        </div>
+        <!-- Main viewer -->
+        <div class="viewer-main">
+          <div class="viewer-content-title">Docker Architecture</div>
+          <div class="viewer-meta">
+            <span>📹 YouTube Video</span>
+            <span>⏱ 18 min</span>
+            <span style="color:var(--accent);">Module 1 of 6</span>
+          </div>
+          <!-- Video embed area -->
+          <div class="video-placeholder">
+            <div class="play-btn">▶</div>
+          </div>
+          <!-- Reference links -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Reference Links</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 14px;">
+                <span style="font-size:18px;">📄</span>
+                <div>
+                  <div style="font-size:12px;font-weight:600;">Docker Official Documentation</div>
+                  <div style="font-size:11px;color:var(--muted);">docs.docker.com/get-started/overview/</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto;">Open ↗</button>
+              </div>
+              <div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 14px;">
+                <span style="font-size:18px;">🎥</span>
+                <div>
+                  <div style="font-size:12px;font-weight:600;">Docker in 100 Seconds — Fireship</div>
+                  <div style="font-size:11px;color:var(--muted);">youtube.com/watch?v=Gjnup-PuquQ</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto;">Watch ↗</button>
+              </div>
+            </div>
+          </div>
+          <!-- Mark complete -->
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <button class="btn btn-ghost">← Previous</button>
+            <button class="btn btn-primary">Mark as Complete &amp; Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation">
+      <strong>Content types:</strong> <code>youtube_embed</code> renders sandboxed iframe | <code>doc_link</code> and <code>udemy_link</code> show preview card + "Open ↗" (no iframe — Udemy blocks embedding) | <code>markdown</code> renders inline | <code>pdf</code> renders via embedded viewer | <code>confluence_link</code> shows link card.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       5. LEARNING PLANS
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="learning-plans">
+    <div class="screen-label">Screen 05</div>
+    <div class="screen-title">Learning Plans &amp; Roadmaps</div>
+    <div class="screen-desc">Curated learning paths — sequential courses organized into a roadmap.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/plans</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub</div>
+        <div class="nav-right"><div class="avatar">MK</div></div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-item">🏠 &nbsp; Dashboard</div>
+          <div class="sidebar-item">📚 &nbsp; My Courses</div>
+          <div class="sidebar-item active">🗺️ &nbsp; Learning Plans</div>
+          <div class="sidebar-item">🔍 &nbsp; Course Catalog</div>
+        </div>
+        <div class="content">
+          <div class="page-header">
+            <h1>Learning Plans</h1>
+            <p>Structured roadmaps to guide your learning journey.</p>
+          </div>
+          <!-- Plan cards -->
+          <div class="card-grid-2">
+            <!-- Plan 1 — enrolled -->
+            <div class="card" style="border-color:var(--accent);">
+              <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;">
+                <span style="font-size:24px;">🚀</span>
+                <span class="badge">Enrolled</span>
+              </div>
+              <div style="font-size:15px;font-weight:700;margin-bottom:4px;">DevOps Foundations</div>
+              <div style="color:var(--muted);font-size:12px;margin-bottom:14px;">Core skills for every DevOps engineer: containers, orchestration, IaC, and CI/CD.</div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">5 courses · ~22 hours</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:40%;"></div></div>
+              <div class="progress-label"><span>2 of 5 courses complete</span><span>40%</span></div>
+              <!-- Course sequence -->
+              <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="color:var(--success);">✓</span><span style="color:var(--muted);text-decoration:line-through;">Docker &amp; Containers</span></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="color:var(--success);">✓</span><span style="color:var(--muted);text-decoration:line-through;">CI/CD with GitHub Actions</span></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="color:var(--accent);">▶</span><span style="font-weight:600;">Kubernetes Fundamentals</span></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="color:var(--border);">○</span><span style="color:var(--muted);">Terraform on AWS</span></div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:11px;"><span style="color:var(--border);">○</span><span style="color:var(--muted);">AWS IAM &amp; Security</span></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:14px;">Continue →</button>
+            </div>
+            <!-- Plan 2 — not enrolled -->
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;">
+                <span style="font-size:24px;">📊</span>
+                <span class="badge" style="background:var(--surface2);color:var(--muted);">Not Enrolled</span>
+              </div>
+              <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Observability &amp; Monitoring</div>
+              <div style="color:var(--muted);font-size:12px;margin-bottom:14px;">Metrics, logs, traces — Prometheus, Grafana, CloudWatch, and OpenTelemetry.</div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:14px;">4 courses · ~18 hours</div>
+              <button class="btn btn-primary" style="width:100%;">Enroll in Plan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       6. ADMIN DASHBOARD
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="admin-dashboard">
+    <div class="screen-label">Screen 06</div>
+    <div class="screen-title">Admin Dashboard</div>
+    <div class="screen-desc">Overview of platform health: enrollment counts, completion rates, recent imports, and user activity.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/admin</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub <span style="font-size:10px;margin-left:6px;" class="badge admin">Admin</span></div>
+        <div class="nav-right">
+          <div class="avatar" style="background:var(--warning);color:#000;">AD</div>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-section">
+            <div class="sidebar-label">Overview</div>
+            <div class="sidebar-item active">📊 &nbsp; Dashboard</div>
+            <div class="sidebar-item">👥 &nbsp; Users</div>
+          </div>
+          <div class="sidebar-section">
+            <div class="sidebar-label">Content</div>
+            <div class="sidebar-item">📚 &nbsp; Courses</div>
+            <div class="sidebar-item">🗺️ &nbsp; Learning Plans</div>
+            <div class="sidebar-item">📥 &nbsp; Import</div>
+          </div>
+          <div class="sidebar-section">
+            <div class="sidebar-label">Insights</div>
+            <div class="sidebar-item">📈 &nbsp; Analytics</div>
+            <div class="sidebar-item">📋 &nbsp; Audit Log</div>
+          </div>
+        </div>
+        <div class="content">
+          <div class="page-header">
+            <h1>Admin Dashboard</h1>
+            <p>Platform overview — last updated now.</p>
+          </div>
+          <!-- Stats -->
+          <div class="card-grid" style="margin-bottom:24px;">
+            <div class="stat-card"><div class="stat-val">38</div><div class="stat-label">Total Learners</div><div class="stat-delta">↑ 4 this month</div></div>
+            <div class="stat-card"><div class="stat-val">14</div><div class="stat-label">Published Courses</div></div>
+            <div class="stat-card"><div class="stat-val">67%</div><div class="stat-label">Avg Completion Rate</div><div class="stat-delta">↑ 5% vs last month</div></div>
+          </div>
+          <!-- Charts row -->
+          <div class="card-grid-2" style="margin-bottom:24px;">
+            <div class="card">
+              <div style="font-size:13px;font-weight:600;margin-bottom:16px;">Course Completion Rates</div>
+              <div class="analytics-bar">
+                <div class="bar-row"><div class="bar-label">Docker Basics</div><div class="bar-track"><div class="bar-fill" style="width:85%;"></div></div><div class="bar-pct">85%</div></div>
+                <div class="bar-row"><div class="bar-label">GitHub Actions</div><div class="bar-track"><div class="bar-fill" style="width:72%;"></div></div><div class="bar-pct">72%</div></div>
+                <div class="bar-row"><div class="bar-label">Kubernetes</div><div class="bar-track"><div class="bar-fill" style="width:48%;"></div></div><div class="bar-pct">48%</div></div>
+                <div class="bar-row"><div class="bar-label">Terraform</div><div class="bar-track"><div class="bar-fill" style="width:55%;"></div></div><div class="bar-pct">55%</div></div>
+                <div class="bar-row"><div class="bar-label">AWS IAM</div><div class="bar-track"><div class="bar-fill" style="width:30%;"></div></div><div class="bar-pct">30%</div></div>
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-size:13px;font-weight:600;margin-bottom:16px;">Recent Activity</div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+                  <div class="avatar" style="width:28px;height:28px;font-size:10px;background:var(--accent2);">JD</div>
+                  <div><span style="font-weight:600;">John Doe</span> <span style="color:var(--muted);">completed</span> <span>Docker Basics</span></div>
+                  <span style="color:var(--muted);margin-left:auto;font-size:11px;">2h ago</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+                  <div class="avatar" style="width:28px;height:28px;font-size:10px;background:#f97316;">SR</div>
+                  <div><span style="font-weight:600;">Sara R</span> <span style="color:var(--muted);">enrolled in</span> <span>Kubernetes</span></div>
+                  <span style="color:var(--muted);margin-left:auto;font-size:11px;">4h ago</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:12px;">
+                  <div class="avatar" style="width:28px;height:28px;font-size:10px;background:var(--success);">AN</div>
+                  <div><span style="font-weight:600;">Admin</span> <span style="color:var(--muted);">imported</span> <span>CSV → 3 modules</span></div>
+                  <span style="color:var(--muted);margin-left:auto;font-size:11px;">1d ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Quick actions -->
+          <div class="card">
+            <div style="font-size:13px;font-weight:600;margin-bottom:14px;">Quick Actions</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary">+ New Course</button>
+              <button class="btn btn-ghost">+ Learning Plan</button>
+              <button class="btn btn-ghost">📥 Import CSV</button>
+              <button class="btn btn-ghost">👥 Manage Users</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       7. ADMIN — COURSE LIST
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="admin-courses">
+    <div class="screen-label">Screen 07</div>
+    <div class="screen-title">Admin — Course Management</div>
+    <div class="screen-desc">List all courses with status, enrollment counts, and quick edit/delete actions.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/admin/courses</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub <span class="badge admin">Admin</span></div>
+        <div class="nav-right"><div class="avatar" style="background:var(--warning);color:#000;">AD</div></div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-item">📊 &nbsp; Dashboard</div>
+          <div class="sidebar-item">👥 &nbsp; Users</div>
+          <div class="sidebar-item active">📚 &nbsp; Courses</div>
+          <div class="sidebar-item">🗺️ &nbsp; Learning Plans</div>
+          <div class="sidebar-item">📥 &nbsp; Import</div>
+          <div class="sidebar-item">📈 &nbsp; Analytics</div>
+        </div>
+        <div class="content">
+          <div class="section-header">
+            <div>
+              <h1 style="font-size:20px;font-weight:700;">Courses</h1>
+              <p style="color:var(--muted);font-size:12px;margin-top:2px;">14 courses · 3 drafts</p>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn-ghost btn-sm">📥 Import</button>
+              <button class="btn btn-primary btn-sm">+ New Course</button>
+            </div>
+          </div>
+          <div class="search-row">
+            <input class="search-input" placeholder="🔍  Search courses..." readonly />
+            <button class="btn btn-ghost btn-sm">Status ▾</button>
+            <button class="btn btn-ghost btn-sm">Tag ▾</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Course</th>
+                    <th>Status</th>
+                    <th>Modules</th>
+                    <th>Enrolled</th>
+                    <th>Avg. Progress</th>
+                    <th>Updated</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><div style="font-weight:600;">Docker &amp; Containers</div><div style="color:var(--muted);font-size:11px;">docker · beginner</div></td>
+                    <td><span class="badge" style="background:rgba(34,197,94,0.2);color:var(--success);">Published</span></td>
+                    <td>6</td><td>28</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill green" style="width:85%;"></div></div><span style="font-size:11px;">85%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">2d ago</td>
+                    <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="font-weight:600;">Kubernetes Fundamentals</div><div style="color:var(--muted);font-size:11px;">kubernetes · intermediate</div></td>
+                    <td><span class="badge" style="background:rgba(34,197,94,0.2);color:var(--success);">Published</span></td>
+                    <td>8</td><td>22</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:48%;"></div></div><span style="font-size:11px;">48%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">5d ago</td>
+                    <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="font-weight:600;">AWS Cost Optimization</div><div style="color:var(--muted);font-size:11px;">aws · advanced</div></td>
+                    <td><span class="badge" style="background:rgba(245,158,11,0.15);color:var(--warning);">Draft</span></td>
+                    <td>3</td><td>—</td>
+                    <td style="color:var(--muted);">—</td>
+                    <td style="color:var(--muted);font-size:11px;">1d ago</td>
+                    <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="font-weight:600;">Terraform on AWS</div><div style="color:var(--muted);font-size:11px;">terraform · intermediate</div></td>
+                    <td><span class="badge" style="background:rgba(34,197,94,0.2);color:var(--success);">Published</span></td>
+                    <td>5</td><td>18</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:55%;"></div></div><span style="font-size:11px;">55%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">1w ago</td>
+                    <td><button class="btn btn-ghost btn-sm">Edit</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       8. COURSE EDITOR
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="course-editor">
+    <div class="screen-label">Screen 08</div>
+    <div class="screen-title">Admin — Course Editor</div>
+    <div class="screen-desc">Create or edit a course: metadata, module builder, and content item editor.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/admin/courses/new</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub <span class="badge admin">Admin</span></div>
+        <div class="nav-right">
+          <button class="btn btn-ghost btn-sm">Save Draft</button>
+          <button class="btn btn-primary btn-sm">Publish →</button>
+          <div class="avatar" style="background:var(--warning);color:#000;">AD</div>
+        </div>
+      </div>
+      <div class="layout" style="min-height:700px;">
+        <div class="sidebar" style="width:160px;">
+          <div class="sidebar-item active" style="font-size:12px;">📋 Metadata</div>
+          <div class="sidebar-item" style="font-size:12px;">📦 Modules</div>
+          <div class="sidebar-item" style="font-size:12px;">⚙️ Settings</div>
+        </div>
+        <div class="content">
+          <div class="page-header">
+            <h1>New Course</h1>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;">
+            <!-- Left: form -->
+            <div>
+              <div class="form-group">
+                <label class="form-label">Course Title</label>
+                <input class="form-input" value="AWS Cost Optimization" readonly />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea class="form-input" readonly>Learn strategies to reduce AWS spending without sacrificing reliability...</textarea>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                  <label class="form-label">Difficulty</label>
+                  <input class="form-input" value="advanced" readonly />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Estimated Hours</label>
+                  <input class="form-input" value="4" readonly />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tags (comma-separated)</label>
+                <input class="form-input" value="aws, cost, finops" readonly />
+              </div>
+              <div class="divider"></div>
+              <!-- Module builder -->
+              <div class="section-header">
+                <h2 style="font-size:15px;">Modules</h2>
+                <button class="btn btn-ghost btn-sm">+ Add Module</button>
+              </div>
+              <!-- Module 1 -->
+              <div class="card" style="margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+                  <span style="color:var(--muted);cursor:grab;">⠿</span>
+                  <input class="form-input" value="1. Cost Visibility" style="flex:1;" readonly />
+                  <button class="btn btn-ghost btn-sm">+ Content</button>
+                  <button class="btn btn-ghost btn-sm" style="color:var(--danger);">🗑</button>
+                </div>
+                <!-- Content items -->
+                <div style="padding-left:24px;display:flex;flex-direction:column;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:6px;padding:8px 10px;">
+                    <span style="color:var(--muted);font-size:12px;">⠿</span>
+                    <span style="font-size:11px;width:80px;color:var(--accent);">youtube</span>
+                    <span style="font-size:12px;flex:1;">AWS Cost Explorer Walkthrough</span>
+                    <button class="btn btn-ghost btn-sm">Edit</button>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:6px;padding:8px 10px;">
+                    <span style="color:var(--muted);font-size:12px;">⠿</span>
+                    <span style="font-size:11px;width:80px;color:var(--accent2);">doc_link</span>
+                    <span style="font-size:12px;flex:1;">AWS Pricing Calculator</span>
+                    <button class="btn btn-ghost btn-sm">Edit</button>
+                  </div>
+                </div>
+              </div>
+              <!-- Module 2 -->
+              <div class="card">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="color:var(--muted);cursor:grab;">⠿</span>
+                  <input class="form-input" value="2. Reserved Instances" style="flex:1;" readonly />
+                  <button class="btn btn-ghost btn-sm">+ Content</button>
+                  <button class="btn btn-ghost btn-sm" style="color:var(--danger);">🗑</button>
+                </div>
+              </div>
+            </div>
+            <!-- Right: thumbnail + settings -->
+            <div>
+              <div class="card" style="margin-bottom:16px;">
+                <div class="form-label" style="margin-bottom:10px;">Course Thumbnail</div>
+                <div class="upload-zone" style="padding:24px;">
+                  <div class="upload-icon">🖼️</div>
+                  <div class="upload-text"><strong>Click to upload</strong> or drag &amp; drop<br/>PNG, JPG — max 2MB</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="form-label" style="margin-bottom:10px;">Visibility</div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary btn-sm">Published</button>
+                  <button class="btn btn-ghost btn-sm">Draft</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       9. IMPORT
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="import">
+    <div class="screen-label">Screen 09</div>
+    <div class="screen-title">Admin — Content Import</div>
+    <div class="screen-desc">Upload CSV or PDF files to bulk-create course content. Three-step flow: upload → preview → commit.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/admin/import</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub <span class="badge admin">Admin</span></div>
+        <div class="nav-right"><div class="avatar" style="background:var(--warning);color:#000;">AD</div></div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-item">📊 &nbsp; Dashboard</div>
+          <div class="sidebar-item">📚 &nbsp; Courses</div>
+          <div class="sidebar-item active">📥 &nbsp; Import</div>
+          <div class="sidebar-item">📈 &nbsp; Analytics</div>
+        </div>
+        <div class="content">
+          <div class="page-header">
+            <h1>Content Import</h1>
+            <p>Bulk-create courses from CSV spreadsheets or Confluence PDF exports.</p>
+          </div>
+          <!-- Steps -->
+          <div class="steps" style="margin-bottom:32px;">
+            <div class="step done"><div class="step-num">✓</div><span>Upload File</span></div>
+            <div class="step-line"></div>
+            <div class="step active"><div class="step-num">2</div><span>Preview &amp; Validate</span></div>
+            <div class="step-line"></div>
+            <div class="step"><div class="step-num">3</div><span>Commit</span></div>
+          </div>
+          <!-- Step 2: Preview table -->
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <div style="font-size:13px;font-weight:600;">Preview — devops_roadmap.csv</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">12 rows parsed · 1 error · 2 modules · 10 content items</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-ghost btn-sm">← Re-upload</button>
+                <button class="btn btn-primary btn-sm">Commit Import →</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Module</th><th>Content Title</th><th>Type</th><th>URL / Body</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td style="color:var(--muted);font-size:11px;">1</td><td>Docker Basics</td><td>What is Docker?</td><td><span class="tag">youtube</span></td><td style="color:var(--muted);font-size:11px;">youtube.com/watch?v=...</td><td><span style="color:var(--success);">✓ Valid</span></td></tr>
+                  <tr><td style="color:var(--muted);font-size:11px;">2</td><td>Docker Basics</td><td>Official Docs</td><td><span class="tag cyan">doc_link</span></td><td style="color:var(--muted);font-size:11px;">docs.docker.com</td><td><span style="color:var(--success);">✓ Valid</span></td></tr>
+                  <tr style="background:rgba(239,68,68,0.05);"><td style="color:var(--muted);font-size:11px;">3</td><td>Images</td><td>Build Tutorial</td><td><span class="tag">youtube</span></td><td style="color:var(--danger);font-size:11px;">Invalid URL format</td><td><span style="color:var(--danger);">✗ Error</span></td></tr>
+                  <tr><td style="color:var(--muted);font-size:11px;">4</td><td>Images</td><td>Dockerfile Reference</td><td><span class="tag cyan">doc_link</span></td><td style="color:var(--muted);font-size:11px;">docs.docker.com/ref...</td><td><span style="color:var(--success);">✓ Valid</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:flex;gap:16px;">
+            <div class="card" style="flex:1;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;">Download Template</div>
+              <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">Start from our CSV template to ensure correct column names and format.</div>
+              <button class="btn btn-ghost btn-sm">⬇ Download CSV Template</button>
+            </div>
+            <div class="card" style="flex:1;">
+              <div style="font-size:12px;font-weight:600;margin-bottom:8px;">Import History</div>
+              <div style="font-size:11px;color:var(--muted);">devops_basics.csv — 2d ago — committed</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">kubernetes_roadmap.pdf — 5d ago — committed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       10. ANALYTICS
+  ════════════════════════════════════════════ -->
+  <div class="screen-section" id="admin-analytics">
+    <div class="screen-label">Screen 10</div>
+    <div class="screen-title">Admin — Analytics</div>
+    <div class="screen-desc">Per-user and per-course progress overview with drill-down.</div>
+    <div class="screen">
+      <div class="chrome">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="url-bar">lms.yourcompany.com/admin/analytics</div>
+      </div>
+      <div class="navbar">
+        <div class="nav-logo"><div class="icon">🎓</div> DevOps Hub <span class="badge admin">Admin</span></div>
+        <div class="nav-right"><div class="avatar" style="background:var(--warning);color:#000;">AD</div></div>
+      </div>
+      <div class="layout">
+        <div class="sidebar">
+          <div class="sidebar-item">📊 &nbsp; Dashboard</div>
+          <div class="sidebar-item">👥 &nbsp; Users</div>
+          <div class="sidebar-item">📚 &nbsp; Courses</div>
+          <div class="sidebar-item active">📈 &nbsp; Analytics</div>
+        </div>
+        <div class="content">
+          <div class="page-header"><h1>Analytics</h1></div>
+          <div class="tabs">
+            <div class="tab active">User Progress</div>
+            <div class="tab">Course Stats</div>
+            <div class="tab">Learning Plans</div>
+          </div>
+          <div class="search-row">
+            <input class="search-input" placeholder="🔍  Search users..." readonly />
+            <button class="btn btn-ghost btn-sm">Export CSV</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>User</th><th>Enrolled</th><th>Completed</th><th>In Progress</th><th>Avg %</th><th>Last Active</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="width:28px;height:28px;font-size:10px;background:var(--accent2);">JD</div><div><div style="font-size:12px;font-weight:600;">John Doe</div><div style="font-size:11px;color:var(--muted);">john.doe@company.com</div></div></div></td>
+                    <td>6</td><td style="color:var(--success);">4</td><td>2</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill green" style="width:82%;"></div></div><span style="font-size:11px;">82%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">2h ago</td>
+                    <td><button class="btn btn-ghost btn-sm">View →</button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="width:28px;height:28px;font-size:10px;background:#f97316;">SR</div><div><div style="font-size:12px;font-weight:600;">Sara R</div><div style="font-size:11px;color:var(--muted);">sara.r@company.com</div></div></div></td>
+                    <td>4</td><td style="color:var(--success);">1</td><td>3</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:45%;"></div></div><span style="font-size:11px;">45%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">1d ago</td>
+                    <td><button class="btn btn-ghost btn-sm">View →</button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar" style="width:28px;height:28px;font-size:10px;background:var(--success);">MK</div><div><div style="font-size:12px;font-weight:600;">Muckesh K</div><div style="font-size:11px;color:var(--muted);">muckesh.k.s@company.com</div></div></div></td>
+                    <td>5</td><td style="color:var(--success);">2</td><td>3</td>
+                    <td><div style="display:flex;align-items:center;gap:6px;"><div class="progress-bar" style="width:80px;"><div class="progress-fill" style="width:65%;"></div></div><span style="font-size:11px;">65%</span></div></td>
+                    <td style="color:var(--muted);font-size:11px;">now</td>
+                    <td><button class="btn btn-ghost btn-sm">View →</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="annotation" style="margin-top:12px;">
+      <strong>Drill-down:</strong> Click "View →" to see course-by-course progress for that user. Course Stats tab shows enrollment funnel + module-level drop-off rates.
+    </div>
+  </div>
+
+  <div style="height:60px;"></div>
+</div>
+</body>
+</html>

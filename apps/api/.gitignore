@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Production / Build outputs
+dist/
+build/
+
+# Environment variables & secrets (CRITICAL: Never commit database credentials)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env*
+.env.example
+
+# Prisma specific outputs
+# Note: In Prisma 7, the default is to generate an output file out of node_modules. 
+# Even if using custom directories, keep binaries and generated engines out of Git.
+/generated/prisma/
+/src/generated/prisma/
+
+# Optional: If you don't want to track SQLite databases locally
+*.db
+*.db-journal
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Allow env templates (never real secrets)
+!.env.example
+!**/.env.example

@@ -1,0 +1,430 @@
+# ─── GitLab CI/CD — LMS API (EC2 All-in-One) ─────────────────────────────────
+# Architecture:
+#   GitLab → MR → EC2 GitLab Runner (Docker executor, host socket mounted)
+#     └─ validate / test / security  (ephemeral Docker containers)
+#     └─ build:api   → local Docker image on EC2  (lms-api:<sha>)
+#     └─ deploy:dev  → restarts API + PostgreSQL containers on EC2 host
+#     └─ smoke-test  → hits the live API and prints the endpoint URL
+#
+# EC2 pre-requisites:
+#   1. GitLab Runner in system-mode, Docker executor
+#   2. /etc/gitlab-runner/config.toml must include:
+#        volumes = ["/var/run/docker.sock:/var/run/docker.sock", "/cache"]
+#   3. Docker installed on EC2
+#
+# GitLab CI/CD Variables (Settings → CI/CD → Variables):
+#   EC2_HOST           Public IP or hostname of the EC2 instance  (e.g. 13.232.x.x)
+#   DB_PASSWORD        Strong password for the postgres container  (masked)
+#   NEXTAUTH_SECRET    32-char random string                       (masked)
+# ──────────────────────────────────────────────────────────────────────────────
+
+stages:
+  - validate
+  - test
+  - security
+  - build
+  - deploy
+  - smoke-test
+
+# ─── Global Variables ─────────────────────────────────────────────────────────
+variables:
+  DOCKER_HOST: "unix:///var/run/docker.sock"
+  API_IMAGE: "lms-api"
+  API_CONTAINER: "lms-api"
+  POSTGRES_CONTAINER: "lms-postgres"
+  LMS_NETWORK: "lms-net"
+
+default:
+  interruptible: true
+  tags:
+    - docker
+
+# ─── Cache ────────────────────────────────────────────────────────────────────
+.api_cache:
+  cache:
+    key:
+      files:
+        - api/package-lock.json
+    paths:
+      - api/node_modules/
+    policy: pull-push
+
+# ─── Rules ────────────────────────────────────────────────────────────────────
+.rules_all:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+.rules_protected:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+.rules_api_changed:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - api/**/*
+        - .gitlab-ci.yml
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 1: validate
+# ════════════════════════════════════════════════════════════════════════════════
+
+validate:no-merge-conflicts:
+  stage: validate
+  image: node:20-alpine
+  variables:
+    GIT_DEPTH: 50
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - |
+      if [ -z "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+        echo "No diff base SHA — skipping."
+        exit 0
+      fi
+      CONFLICTS=$(git merge-tree "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD "$CI_MERGE_REQUEST_TARGET_BRANCH_SHA" 2>/dev/null | grep -c "^<<<<<<< " || true)
+      if [ "$CONFLICTS" -gt "0" ]; then
+        echo ""
+        echo "  MERGE CONFLICTS DETECTED ($CONFLICTS file(s))"
+        echo "  Resolve: git fetch origin && git rebase origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        exit 1
+      fi
+      echo "No merge conflicts detected."
+
+validate:typecheck:
+  stage: validate
+  image: node:20-alpine
+  extends:
+    - .api_cache
+    - .rules_api_changed
+  script:
+    - cd api
+    - npm ci --prefer-offline
+    - npx tsc --noEmit
+
+validate:lint:
+  stage: validate
+  image: node:20-alpine
+  extends:
+    - .api_cache
+    - .rules_api_changed
+  script:
+    - cd api
+    - npm ci --prefer-offline
+    - |
+      LINT=$(node -e "process.stdout.write(require('./package.json').scripts?.lint || '')")
+      if [ -n "$LINT" ]; then
+        npm run lint
+      else
+        echo "No lint script in api/package.json — skipping."
+      fi
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 2: test
+# ════════════════════════════════════════════════════════════════════════════════
+
+test:api:
+  stage: test
+  image: node:20-alpine
+  extends:
+    - .api_cache
+    - .rules_api_changed
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: lms_test
+    POSTGRES_USER: lms
+    POSTGRES_PASSWORD: lms
+    DATABASE_URL: "postgresql://lms:lms@postgres:5432/lms_test"
+    NODE_ENV: test
+    NEXTAUTH_SECRET: ci-test-secret
+  script:
+    - cd api
+    - npm ci --prefer-offline
+    - npx prisma migrate deploy
+    - |
+      TEST=$(node -e "process.stdout.write(require('./package.json').scripts?.test || '')")
+      if [ -n "$TEST" ]; then
+        npm test
+      else
+        echo "No test script — skipping. Add Jest or Vitest before going to production."
+      fi
+  allow_failure: true   # flip to false once tests are written
+  artifacts:
+    when: always
+    reports:
+      junit: api/coverage/junit.xml
+    paths:
+      - api/coverage/
+    expire_in: 7 days
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 3: security
+# ════════════════════════════════════════════════════════════════════════════════
+
+security:audit:
+  stage: security
+  image: node:20-alpine
+  extends:
+    - .api_cache
+    - .rules_protected
+  script:
+    - cd api
+    - npm ci --prefer-offline
+    - npm audit --audit-level=high --omit=dev
+
+security:secret-scan:
+  stage: security
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  extends: .rules_protected
+  script:
+    - |
+      gitleaks detect \
+        --source . \
+        --config .gitleaks.toml \
+        --redact \
+        --log-level warn \
+        --exit-code 1 || (
+        echo ""
+        echo "  SECRET LEAK DETECTED"
+        echo "  Remove the secret, rotate it immediately, and use CI/CD Variables instead."
+        exit 1
+      )
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Dependency-Scanning.gitlab-ci.yml
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 4: build
+# Builds a Docker image on the EC2 host via the mounted Docker socket.
+# Image stays on EC2 — no registry needed for single-server deployment.
+# ════════════════════════════════════════════════════════════════════════════════
+
+build:api:
+  stage: build
+  image: docker:24-cli
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  script:
+    - |
+      TAG="${CI_COMMIT_SHORT_SHA}"
+      BRANCH_TAG=$(echo "$CI_COMMIT_REF_NAME" | tr '/' '-' | tr '[:upper:]' '[:lower:]')
+
+      echo "Building ${API_IMAGE}:${TAG} ..."
+      docker build \
+        --build-arg BUILD_SHA="${CI_COMMIT_SHORT_SHA}" \
+        --tag "${API_IMAGE}:${TAG}" \
+        --tag "${API_IMAGE}:${BRANCH_TAG}" \
+        --tag "${API_IMAGE}:latest" \
+        -f api/Dockerfile api/
+
+      echo "API_IMAGE_TAG=${TAG}" >> build.env
+      echo "Build complete: ${API_IMAGE}:${TAG}"
+  artifacts:
+    reports:
+      dotenv: build.env
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 5: deploy
+# Ensures PostgreSQL is running, runs migrations, starts the API container.
+# Both containers share the lms-net Docker network on the EC2 host.
+# ════════════════════════════════════════════════════════════════════════════════
+
+deploy:dev:
+  stage: deploy
+  image: docker:24-cli
+  environment:
+    name: dev
+    url: http://$EC2_HOST:4000
+  needs:
+    - build:api
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+  script:
+    - |
+      TAG="${API_IMAGE_TAG}"
+      echo "Deploying ${API_IMAGE}:${TAG} on EC2..."
+
+      # Ensure bridge network exists
+      docker network create "${LMS_NETWORK}" 2>/dev/null || true
+
+      # ── PostgreSQL ──────────────────────────────────────────────────────────
+      if docker ps -a --format '{{.Names}}' | grep -q "^${POSTGRES_CONTAINER}$"; then
+        echo "PostgreSQL container exists — ensuring it is running..."
+        docker start "${POSTGRES_CONTAINER}" 2>/dev/null || true
+      else
+        echo "Starting PostgreSQL container..."
+        docker run -d \
+          --name "${POSTGRES_CONTAINER}" \
+          --restart unless-stopped \
+          --network "${LMS_NETWORK}" \
+          -e POSTGRES_DB=lms \
+          -e POSTGRES_USER=lms \
+          -e POSTGRES_PASSWORD="${DB_PASSWORD}" \
+          -v lms_postgres_data:/var/lib/postgresql/data \
+          postgres:16-alpine
+      fi
+
+      docker network connect "${LMS_NETWORK}" "${POSTGRES_CONTAINER}" 2>/dev/null || true
+
+      echo "Waiting for PostgreSQL to be ready..."
+      for i in $(seq 1 30); do
+        if docker exec "${POSTGRES_CONTAINER}" pg_isready -U lms -q; then
+          echo "PostgreSQL is ready."
+          break
+        fi
+        sleep 2
+      done
+
+      # ── Migrations ──────────────────────────────────────────────────────────
+      echo "Running database migrations..."
+      docker run --rm \
+        --network "${LMS_NETWORK}" \
+        -e DATABASE_URL="postgresql://lms:${DB_PASSWORD}@${POSTGRES_CONTAINER}:5432/lms" \
+        "${API_IMAGE}:${TAG}" \
+        npx prisma migrate deploy
+
+      # ── Seed (idempotent — safe to run on every deploy) ─────────────────────
+      echo "Seeding database..."
+      docker run --rm \
+        --network "${LMS_NETWORK}" \
+        -e DATABASE_URL="postgresql://lms:${DB_PASSWORD}@${POSTGRES_CONTAINER}:5432/lms" \
+        -e NEXTAUTH_SECRET="${NEXTAUTH_SECRET}" \
+        "${API_IMAGE}:${TAG}" \
+        npx tsx prisma/seed.ts
+
+      # ── API container ───────────────────────────────────────────────────────
+      docker stop "${API_CONTAINER}" 2>/dev/null || true
+      docker rm   "${API_CONTAINER}" 2>/dev/null || true
+
+      docker run -d \
+        --name "${API_CONTAINER}" \
+        --restart unless-stopped \
+        --network "${LMS_NETWORK}" \
+        -e NODE_ENV=development \
+        -e DATABASE_URL="postgresql://lms:${DB_PASSWORD}@${POSTGRES_CONTAINER}:5432/lms" \
+        -e NEXTAUTH_SECRET="${NEXTAUTH_SECRET}" \
+        -p 4000:4000 \
+        "${API_IMAGE}:${TAG}"
+
+      # ── Health check ────────────────────────────────────────────────────────
+      echo "Waiting for API health check..."
+      for i in $(seq 1 30); do
+        if docker exec "${API_CONTAINER}" wget -qO- http://localhost:4000/api/health >/dev/null 2>&1; then
+          echo "API is healthy."
+          break
+        fi
+        if [ "$i" -eq 30 ]; then
+          echo "Health check timed out — printing logs:"
+          docker logs --tail 50 "${API_CONTAINER}"
+          exit 1
+        fi
+        sleep 2
+      done
+
+      docker image prune -f 2>/dev/null || true
+
+      echo ""
+      echo "Deploy complete."
+      echo "API_IMAGE_TAG=${TAG}" >> deploy.env
+  artifacts:
+    reports:
+      dotenv: deploy.env
+
+# ════════════════════════════════════════════════════════════════════════════════
+# STAGE 6: smoke-test
+# Runs against the live EC2 API after deploy.
+# The endpoint URL is printed at the top of the job log and visible in the
+# GitLab Environments page (Deployments → dev).
+#
+# Requires:
+#   EC2_HOST  — CI/CD variable set to the EC2 public IP or hostname
+# ════════════════════════════════════════════════════════════════════════════════
+
+smoke-test:dev:
+  stage: smoke-test
+  image: alpine:3.19
+  needs:
+    - deploy:dev
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+  before_script:
+    - apk add --no-cache curl jq
+  script:
+    - |
+      BASE="http://${EC2_HOST}:4000"
+      echo "════════════════════════════════════════"
+      echo "  API Endpoint : ${BASE}"
+      echo "  Swagger UI   : ${BASE}/api/docs"
+      echo "  Commit SHA   : ${CI_COMMIT_SHORT_SHA}"
+      echo "════════════════════════════════════════"
+
+      # ── /api/health ─────────────────────────────────────────────────────────
+      echo ""
+      echo "► GET /api/health"
+      HEALTH=$(curl -sf "${BASE}/api/health")
+      STATUS=$(echo "$HEALTH" | jq -r '.status')
+      if [ "$STATUS" != "ok" ]; then
+        echo "  FAILED — expected status=ok, got: $HEALTH"
+        exit 1
+      fi
+      echo "  OK — $HEALTH"
+
+      # ── /api/auth/dev-login ──────────────────────────────────────────────────
+      echo ""
+      echo "► POST /api/auth/dev-login (admin)"
+      LOGIN=$(curl -s -w "\n%{http_code}" -X POST "${BASE}/api/auth/dev-login" \
+        -H "Content-Type: application/json" \
+        -d '{"email":"admin@presidio.com"}')
+      HTTP_CODE=$(echo "$LOGIN" | tail -1)
+      BODY=$(echo "$LOGIN" | head -1)
+      TOKEN=$(echo "$BODY" | jq -r '.accessToken // empty')
+      if [ -z "$TOKEN" ]; then
+        echo "  FAILED (HTTP $HTTP_CODE) — $BODY"
+        exit 1
+      fi
+      echo "  OK — token issued (HTTP $HTTP_CODE)"
+
+      # ── /api/users/me ────────────────────────────────────────────────────────
+      echo ""
+      echo "► GET /api/users/me"
+      ME=$(curl -sf "${BASE}/api/users/me" \
+        -H "Authorization: Bearer ${TOKEN}")
+      ROLE=$(echo "$ME" | jq -r '.role')
+      echo "  OK — logged in as role=${ROLE}"
+
+      # ── /api/tracks ──────────────────────────────────────────────────────────
+      echo ""
+      echo "► GET /api/tracks"
+      TRACKS=$(curl -sf "${BASE}/api/tracks" \
+        -H "Authorization: Bearer ${TOKEN}")
+      COUNT=$(echo "$TRACKS" | jq 'length')
+      echo "  OK — ${COUNT} track(s) returned"
+
+      # ── /api/courses ─────────────────────────────────────────────────────────
+      echo ""
+      echo "► GET /api/courses"
+      COURSES=$(curl -sf "${BASE}/api/courses" \
+        -H "Authorization: Bearer ${TOKEN}")
+      COUNT=$(echo "$COURSES" | jq '.data | length')
+      echo "  OK — ${COUNT} course(s) returned"
+
+      echo ""
+      echo "════════════════════════════════════════"
+      echo "  All smoke tests passed."
+      echo "  API URL  : ${BASE}"
+      echo "  Docs URL : ${BASE}/api/docs"
+      echo "════════════════════════════════════════"

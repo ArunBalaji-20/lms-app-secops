@@ -1,0 +1,41 @@
+#!/usr/bin/env sh
+# Git hook: commit-msg
+# Validates that every commit message follows the project convention.
+# Installed by: scripts/install-hooks.sh
+
+COMMIT_MSG_FILE="$1"
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+# Skip merge commits and fixup commits
+case "$COMMIT_MSG" in
+  "Merge "*)  exit 0 ;;
+  "fixup! "*)  exit 0 ;;
+  "squash! "*) exit 0 ;;
+  "Revert "*)  exit 0 ;;
+esac
+
+PATTERN="^(feature|update|delete|create|fix|docs|refactor|test|ci|chore|hotfix|revert|security)(\([a-z0-9/_-]+\))?: .{3,}$"
+
+if ! echo "$COMMIT_MSG" | grep -qE "$PATTERN"; then
+  echo ""
+  echo "  INVALID COMMIT MESSAGE"
+  echo ""
+  echo "  Got: $COMMIT_MSG"
+  echo ""
+  echo "  Required format:"
+  echo "    <type>: <description>            (min 3 chars)"
+  echo "    <type>(<scope>): <description>"
+  echo ""
+  echo "  Allowed types:"
+  echo "    feature   update    delete    create    fix"
+  echo "    docs      refactor  test      ci        chore"
+  echo "    hotfix    revert    security"
+  echo ""
+  echo "  Examples:"
+  echo "    feature: add enrollment API"
+  echo "    fix(auth): handle expired JWT tokens"
+  echo "    update(courses): add cursor-based pagination"
+  echo "    docs: update local dev setup guide"
+  echo ""
+  exit 1
+fi

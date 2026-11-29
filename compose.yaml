@@ -1,0 +1,95 @@
+# compose.yaml — full local stack (Postgres + API + web) from the monorepo root.
+#
+#   docker compose up --build        # http://localhost:3000 (web), :4000 (api)
+#   docker compose up -d db          # Postgres only, for `npm run dev` on the host
+#
+# Postgres is published on 5433 so apps/api/api/.env.example keeps working for
+# host-run dev. Host ports can be moved with DB_PORT / API_PORT / WEB_PORT if
+# they clash with something already running. These and other overrides
+# (NEXTAUTH_SECRET, CONFLUENCE_*, ...) can go in a root-level .env, which
+# compose reads automatically.
+#
+# The EC2 dev deployment is separate: apps/api/docker-compose.dev.yml.
+
+name: lms
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lms}
+      POSTGRES_DB: lms
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: applies Prisma migrations, then exits. The API runner image only
+  # carries prod deps (no prisma CLI), so this runs from the builder stage.
+  # Also the place to run seeds:  docker compose run --rm migrate npm run db:seed
+  migrate:
+    build:
+      context: ./apps/api/api
+      target: builder
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://lms:${POSTGRES_PASSWORD:-lms}@db:5432/lms
+      # Must match the API's secret — db:seed signs the dev tokens it prints with it.
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-secret-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./apps/api/api
+    image: lms-api:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://lms:${POSTGRES_PASSWORD:-lms}@db:5432/lms
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-secret-change-me}
+      FRONTEND_URL: http://localhost:${WEB_PORT:-3000}
+      LMS_PUBLIC_URL: http://localhost:${WEB_PORT:-3000}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_UPLOADS_BUCKET: ${S3_UPLOADS_BUCKET:-lms-uploads-dev}
+      S3_ASSETS_BUCKET: ${S3_ASSETS_BUCKET:-lms-assets-dev}
+      CONFLUENCE_BASE_URL: ${CONFLUENCE_BASE_URL:-}
+      CONFLUENCE_EMAIL: ${CONFLUENCE_EMAIL:-}
+      CONFLUENCE_API_TOKEN: ${CONFLUENCE_API_TOKEN:-}
+      CONFLUENCE_SPACE_KEY: ${CONFLUENCE_SPACE_KEY:-}
+      CONFLUENCE_ROOT_PAGE_ID: ${CONFLUENCE_ROOT_PAGE_ID:-}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        # Baked into the /api/* rewrite at build time (see apps/web/Dockerfile),
+        # so it must be the in-network service name, not localhost.
+        API_ORIGIN: http://api:4000
+    image: lms-web:local
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Enforces the "<type>: <description>" commit message rule.
+#
+# Bypass (not recommended):  git commit --no-verify
+ROOT=$(git rev-parse --show-toplevel)
+exec "$ROOT/scripts/validate-commit-msg.sh" "$1"

@@ -1,0 +1,35 @@
+{
+  "name": "web",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "oxlint",
+    "prepare": "sh scripts/install-hooks.sh || true",
+    "hooks:install": "sh scripts/install-hooks.sh",
+    "validate:branch": "sh scripts/validate-branch-name.sh",
+    "validate:commits": "sh scripts/validate-commit-range.sh"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^4.30.0",
+    "lucide-react": "^1.43.0",
+    "next": "^16.3.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-markdown": "^10.1.0",
+    "recharts": "^3.10.1",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "oxlint": "^1.79.0",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.2"
+  }
+}

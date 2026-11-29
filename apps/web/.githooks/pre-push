@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# Before a push leaves the machine:
+#   1. the current branch name must match the prefix rule
+#   2. every commit being pushed must pass the email + message rules
+#
+# Bypass (not recommended):  git push --no-verify
+ROOT=$(git rev-parse --show-toplevel)
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+"$ROOT/scripts/validate-branch-name.sh" "$branch" || exit 1
+
+ZERO=0000000000000000000000000000000000000000
+
+# stdin: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _localref localsha _remoteref remotesha; do
+  [ "$localsha" = "$ZERO" ] && continue          # branch deletion
+
+  if [ "$remotesha" = "$ZERO" ]; then
+    # New branch on the remote — validate everything not already on origin/dev.
+    base=$(git merge-base "$localsha" origin/dev 2>/dev/null || echo '')
+  else
+    base=$remotesha
+  fi
+
+  [ -z "$base" ] && continue                     # can't determine a base; CI still checks
+  "$ROOT/scripts/validate-commit-range.sh" "$base" "$localsha" || exit 1
+done
+
+exit 0

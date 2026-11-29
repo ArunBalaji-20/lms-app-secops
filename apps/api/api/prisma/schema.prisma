@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  learner
+  orchestrator
+  manager
+  admin
+}
+
+model User {
+  id          String    @id @default(uuid())
+  azureOid    String    @unique @map("azure_oid")
+  email       String    @unique
+  displayName String    @map("display_name")
+  avatarUrl   String?   @map("avatar_url")
+  role        Role      @default(learner)
+  isActive    Boolean   @default(true) @map("is_active")
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  enrollments             Enrollment[]
+  progress                UserProgress[]
+  learningPlanEnrollments LearningPlanEnrollment[]
+  createdCourses          Course[]
+  createdLearningPlans    LearningPlan[]
+  importJobs              ImportJob[]
+  auditLogs               AuditLog[]
+  submissions             Submission[]
+  reviewedSubmissions     Submission[]             @relation("SubmissionReviewer")
+  contributingTo          CourseContributor[]
+  createdBatches          Batch[]
+  createdTracks           Track[]
+  batchMemberships        BatchMember[]
+
+  @@map("users")
+}
+
+model Track {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String?
+  iconKey     String?  @map("icon_key")
+  isPublished Boolean  @default(false) @map("is_published")
+  sortOrder   Int      @default(0) @map("sort_order")
+  /// The orchestrator (or admin) responsible for this track. Null for tracks that
+  /// predate ownership — those are managed by admins only.
+  createdBy   String?  @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  creator User?    @relation(fields: [createdBy], references: [id])
+  courses Course[]
+
+  @@map("tracks")
+}
+
+model Course {
+  id             String    @id @default(uuid())
+  trackId        String?   @map("track_id")
+  slug           String    @unique
+  title          String
+  description    String?
+  thumbnailKey   String?   @map("thumbnail_key")
+  difficulty     String    @default("beginner")
+  estimatedHours Decimal?  @map("estimated_hours")
+  isPublished    Boolean   @default(false) @map("is_published")
+  createdBy      String    @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  track        Track?              @relation(fields: [trackId], references: [id])
+  creator      User                @relation(fields: [createdBy], references: [id])
+  tags         CourseTag[]
+  modules      Module[]
+  enrollments  Enrollment[]
+  planItems    LearningPlanItem[]
+  contributors CourseContributor[]
+  batches      BatchCourse[]
+
+  @@map("courses")
+}
+
+model CourseTag {
+  id       String @id @default(uuid())
+  courseId String @map("course_id")
+  tag      String
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, tag])
+  @@map("course_tags")
+}
+
+model CourseContributor {
+  id       String   @id @default(uuid())
+  courseId String   @map("course_id")
+  userId   String   @map("user_id")
+  addedAt  DateTime @default(now()) @map("added_at")
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+  @@map("course_contributors")
+}
+
+model Module {
+  id          String    @id @default(uuid())
+  courseId    String    @map("course_id")
+  title       String
+  description String?
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  contentItems ContentItem[]
+
+  @@map("modules")
+}
+
+model ContentItem {
+  id                     String    @id @default(uuid())
+  moduleId               String    @map("module_id")
+  title                  String
+  contentType            String    @map("content_type")
+  url                    String?
+  s3Key                  String?   @map("s3_key")
+  durationMinutes        Int?      @map("duration_minutes")
+  sortOrder              Int       @default(0) @map("sort_order")
+  isRequired             Boolean   @default(true) @map("is_required")
+  summary                String?
+  keyIdeas               Json?     @map("key_ideas")
+  body                   String?
+  topicAtAGlance         Json?     @map("topic_at_a_glance")
+  requiresSubmission     Boolean   @default(false) @map("requires_submission")
+  allowedSubmissionTypes Json?     @map("allowed_submission_types")
+  submissionInstructions String?   @map("submission_instructions")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
+
+  module      Module          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress    UserProgress[]
+  resources   TopicResource[]
+  submissions Submission[]
+
+  @@map("content_items")
+}
+
+model TopicResource {
+  id              String   @id @default(uuid())
+  contentItemId   String   @map("content_item_id")
+  resourceType    String   @map("resource_type")
+  title           String
+  url             String
+  author          String?
+  sourceLabel     String?  @map("source_label")
+  durationMinutes Int?     @map("duration_minutes")
+  sortOrder       Int      @default(0) @map("sort_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  contentItem ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+
+  @@map("topic_resources")
+}
+
+model Submission {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  contentItemId  String    @map("content_item_id")
+  submissionType String    @map("submission_type")
+  linkUrl        String?   @map("link_url")
+  gitlabUrl      String?   @map("gitlab_url")
+  s3Key          String?   @map("s3_key")
+  fileName       String?   @map("file_name")
+  fileSizeBytes  Int?      @map("file_size_bytes")
+  textContent    String?   @map("text_content")
+  status         String    @default("submitted")
+  reviewerId     String?   @map("reviewer_id")
+  reviewerNotes  String?   @map("reviewer_notes")
+  reviewedAt     DateTime? @map("reviewed_at")
+  submittedAt    DateTime  @default(now()) @map("submitted_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentItem ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+  reviewer    User?       @relation("SubmissionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, contentItemId])
+  @@map("submissions")
+}
+
+model Enrollment {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  courseId    String    @map("course_id")
+  enrolledAt  DateTime  @default(now()) @map("enrolled_at")
+  completedAt DateTime? @map("completed_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model UserProgress {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  contentItemId String   @map("content_item_id")
+  completedAt   DateTime @default(now()) @map("completed_at")
+  timeSpentSec  Int?     @map("time_spent_sec")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentItem ContentItem @relation(fields: [contentItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentItemId])
+  @@map("user_progress")
+}
+
+model LearningPlan {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  slug        String    @unique
+  isPublished Boolean   @default(false) @map("is_published")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  creator     User                     @relation(fields: [createdBy], references: [id])
+  items       LearningPlanItem[]
+  enrollments LearningPlanEnrollment[]
+
+  @@map("learning_plans")
+}
+
+model LearningPlanItem {
+  id             String  @id @default(uuid())
+  learningPlanId String  @map("learning_plan_id")
+  courseId       String  @map("course_id")
+  sortOrder      Int     @default(0) @map("sort_order")
+  isRequired     Boolean @default(true) @map("is_required")
+
+  plan   LearningPlan @relation(fields: [learningPlanId], references: [id], onDelete: Cascade)
+  course Course       @relation(fields: [courseId], references: [id])
+
+  @@unique([learningPlanId, courseId])
+  @@map("learning_plan_items")
+}
+
+model LearningPlanEnrollment {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  learningPlanId String    @map("learning_plan_id")
+  enrolledAt     DateTime  @default(now()) @map("enrolled_at")
+  completedAt    DateTime? @map("completed_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningPlan LearningPlan @relation(fields: [learningPlanId], references: [id])
+
+  @@unique([userId, learningPlanId])
+  @@map("learning_plan_enrollments")
+}
+
+model ImportJob {
+  id          String   @id @default(uuid())
+  createdBy   String   @map("created_by")
+  fileType    String   @map("file_type")
+  s3Key       String   @map("s3_key")
+  status      String   @default("pending")
+  previewData Json?    @map("preview_data")
+  errorDetail Json?    @map("error_detail")
+  courseId    String?  @map("course_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  creator User @relation(fields: [createdBy], references: [id])
+
+  @@map("import_jobs")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String   @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model Batch {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  creator User          @relation(fields: [createdBy], references: [id])
+  members BatchMember[]
+  courses BatchCourse[]
+
+  @@map("batches")
+}
+
+model BatchMember {
+  id      String   @id @default(uuid())
+  batchId String   @map("batch_id")
+  userId  String   @map("user_id")
+  addedAt DateTime @default(now()) @map("added_at")
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, userId])
+  @@map("batch_members")
+}
+
+model BatchCourse {
+  id       String   @id @default(uuid())
+  batchId  String   @map("batch_id")
+  courseId String   @map("course_id")
+  addedAt  DateTime @default(now()) @map("added_at")
+
+  batch  Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, courseId])
+  @@map("batch_courses")
+}

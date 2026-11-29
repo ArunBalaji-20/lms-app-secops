@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Database Schema — Presidio LMS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; line-height: 1.6; }
+    .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: #1a1d2e; border-right: 1px solid #2d3148; overflow-y: auto; padding: 24px 0; z-index: 100; }
+    .sidebar h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #64748b; padding: 0 20px 12px; }
+    .sidebar a { display: block; padding: 7px 20px; font-size: 13.5px; color: #94a3b8; text-decoration: none; border-left: 3px solid transparent; transition: all 0.15s; }
+    .sidebar a:hover, .sidebar a.active { color: #818cf8; border-left-color: #818cf8; background: rgba(129,140,248,0.07); }
+    .main { margin-left: 240px; padding: 48px 56px; max-width: 1100px; }
+    h1 { font-size: 32px; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; }
+    .subtitle { color: #64748b; margin-bottom: 48px; font-size: 15px; }
+    h2.section { font-size: 22px; font-weight: 700; color: #818cf8; margin: 56px 0 20px; padding-bottom: 10px; border-bottom: 1px solid #2d3148; }
+    h3.model { font-size: 17px; font-weight: 700; color: #38bdf8; margin: 36px 0 6px; display: flex; align-items: center; gap: 10px; }
+    h3.model .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+    .soft { background: #1e3a2f; color: #4ade80; }
+    .hard { background: #1e293b; color: #94a3b8; }
+    .desc { color: #94a3b8; font-size: 14px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 8px; }
+    th { text-align: left; padding: 9px 14px; background: #1e2235; color: #64748b; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+    td { padding: 9px 14px; border-bottom: 1px solid #1e2235; vertical-align: top; }
+    td:first-child { font-family: 'SF Mono', 'Fira Code', monospace; color: #f472b6; font-size: 13px; }
+    td:nth-child(2) { color: #818cf8; font-family: monospace; font-size: 13px; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .note { background: #1a2035; border-left: 3px solid #818cf8; padding: 10px 16px; font-size: 13px; color: #94a3b8; margin: 10px 0 20px; border-radius: 0 6px 6px 0; }
+    .erd { background: #1a1d2e; border: 1px solid #2d3148; border-radius: 10px; padding: 28px 32px; margin: 20px 0 40px; overflow-x: auto; }
+    .erd pre { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; color: #94a3b8; line-height: 1.8; }
+    .erd pre .entity { color: #38bdf8; font-weight: 700; }
+    .erd pre .relation { color: #4ade80; }
+    .decisions table td:first-child { color: #e2e8f0; font-family: inherit; }
+    .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; margin: 1px; background: #1e293b; color: #94a3b8; font-family: monospace; }
+    .pk { color: #fbbf24 !important; }
+    .fk { color: #34d399 !important; }
+    .unique-note { font-size: 12px; color: #64748b; margin: 4px 0 16px; font-style: italic; }
+    @media (max-width: 768px) { .sidebar { display: none; } .main { margin-left: 0; padding: 24px 20px; } }
+  </style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <h2>Models</h2>
+  <a href="#user">User</a>
+  <a href="#track">Track</a>
+  <a href="#course">Course</a>
+  <a href="#coursetag">CourseTag</a>
+  <a href="#coursecontributor">CourseContributor</a>
+  <a href="#module">Module</a>
+  <a href="#contentitem">ContentItem</a>
+  <a href="#topicresource">TopicResource</a>
+  <a href="#submission">Submission</a>
+  <a href="#enrollment">Enrollment</a>
+  <a href="#userprogress">UserProgress</a>
+  <a href="#learningplan">LearningPlan</a>
+  <a href="#learningplanitem">LearningPlanItem</a>
+  <a href="#learningplanenrollment">LearningPlanEnrollment</a>
+  <a href="#importjob">ImportJob</a>
+  <a href="#auditlog">AuditLog</a>
+  <a href="#batch">Batch</a>
+  <a href="#batchmember">BatchMember</a>
+  <a href="#batchcourse">BatchCourse</a>
+  <a href="#decisions">Design Decisions</a>
+</nav>
+
+<main class="main">
+  <h1>Database Schema</h1>
+  <p class="subtitle">Presidio LMS · PostgreSQL · Prisma ORM · All PKs are UUID</p>
+
+  <h2 class="section">Entity Relationships</h2>
+  <div class="erd">
+    <pre>
+<span class="entity">Track</span>
+ └── <span class="entity">Course</span> (many)
+      ├── <span class="entity">CourseTag</span> (many)
+      ├── <span class="entity">CourseContributor</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+      ├── <span class="entity">Module</span> (many)
+      │    └── <span class="entity">ContentItem</span> (many)
+      │         ├── <span class="entity">TopicResource</span> (many)
+      │         ├── <span class="entity">UserProgress</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+      │         └── <span class="entity">Submission</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+      ├── <span class="entity">Enrollment</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+      ├── <span class="entity">LearningPlanItem</span> (many) <span class="relation">←→</span> <span class="entity">LearningPlan</span>
+      │    └── <span class="entity">LearningPlanEnrollment</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+      └── <span class="entity">BatchCourse</span> (many) <span class="relation">←→</span> <span class="entity">Batch</span>
+
+<span class="entity">Batch</span>
+ ├── <span class="entity">BatchMember</span> (many) <span class="relation">←→</span> <span class="entity">User</span>
+ └── <span class="entity">BatchCourse</span> (many) <span class="relation">←→</span> <span class="entity">Course</span>
+
+<span class="entity">User</span>
+ ├── createdCourses <span class="relation">→</span> <span class="entity">Course</span>
+ ├── contributingTo <span class="relation">→</span> <span class="entity">CourseContributor</span>
+ ├── enrollments <span class="relation">→</span> <span class="entity">Enrollment</span>
+ ├── progress <span class="relation">→</span> <span class="entity">UserProgress</span>
+ ├── submissions <span class="relation">→</span> <span class="entity">Submission</span>
+ ├── reviewedSubmissions <span class="relation">→</span> <span class="entity">Submission</span> (as reviewer)
+ ├── importJobs <span class="relation">→</span> <span class="entity">ImportJob</span>
+ ├── auditLogs <span class="relation">→</span> <span class="entity">AuditLog</span>
+ ├── createdBatches <span class="relation">→</span> <span class="entity">Batch</span>
+ └── batchMemberships <span class="relation">→</span> <span class="entity">BatchMember</span>
+    </pre>
+  </div>
+
+  <!-- USER -->
+  <h3 class="model" id="user">User <span class="badge soft">soft-delete</span></h3>
+  <p class="desc">Central identity model. Looked up by Azure Object ID on every authenticated request.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td>azureOid</td><td>String</td><td>Unique · Azure AD Object ID · JWT <code>sub</code> field</td></tr>
+      <tr><td>email</td><td>String</td><td>Unique</td></tr>
+      <tr><td>displayName</td><td>String</td><td></td></tr>
+      <tr><td>avatarUrl</td><td>String?</td><td>Nullable</td></tr>
+      <tr><td>role</td><td>Enum</td><td><span class="tag">learner</span><span class="tag">orchestrator</span><span class="tag">manager</span><span class="tag">admin</span> · Default: learner</td></tr>
+      <tr><td>isActive</td><td>Boolean</td><td>Default true · soft-disable without deleting</td></tr>
+      <tr><td>lastLoginAt</td><td>DateTime?</td><td>Nullable</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>deletedAt</td><td>DateTime?</td><td>Soft-delete sentinel</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><strong>Role meanings:</strong> learner — takes courses; orchestrator — creates/manages courses, reviews submissions; manager — oversight, can enroll others; admin — full system access.</div>
+
+  <!-- TRACK -->
+  <h3 class="model" id="track">Track <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Top-level catalog grouping for courses (e.g. "DevOps Foundations").</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td>slug</td><td>String</td><td>Unique · URL-safe (<code>devops-foundations</code>)</td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>description</td><td>String?</td><td></td></tr>
+      <tr><td>iconKey</td><td>String?</td><td>S3 object key for track icon</td></tr>
+      <tr><td>isPublished</td><td>Boolean</td><td>Default false · learners only see published tracks</td></tr>
+      <tr><td>sortOrder</td><td>Int</td><td>Default 0 · controls display order</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <!-- COURSE -->
+  <h3 class="model" id="course">Course <span class="badge soft">soft-delete</span></h3>
+  <p class="desc">A learning course belonging to a track (optional) and containing modules.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">trackId</td><td>UUID?</td><td>FK → Track · nullable (untracked courses allowed)</td></tr>
+      <tr><td>slug</td><td>String</td><td>Unique</td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>description</td><td>String?</td><td></td></tr>
+      <tr><td>thumbnailKey</td><td>String?</td><td>S3 object key</td></tr>
+      <tr><td>difficulty</td><td>String</td><td><span class="tag">beginner</span><span class="tag">intermediate</span><span class="tag">advanced</span> · Default: beginner</td></tr>
+      <tr><td>estimatedHours</td><td>Decimal?</td><td></td></tr>
+      <tr><td>isPublished</td><td>Boolean</td><td>Default false</td></tr>
+      <tr><td class="fk">createdBy</td><td>UUID</td><td>FK → User · the orchestrator who created it</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>deletedAt</td><td>DateTime?</td><td>Soft-delete sentinel</td></tr>
+    </tbody>
+  </table>
+
+  <!-- COURSE TAG -->
+  <h3 class="model" id="coursetag">CourseTag <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Many-to-many tags on a course. Each row is one tag string.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course (cascade delete)</td></tr>
+      <tr><td>tag</td><td>String</td><td>e.g. <code>kubernetes</code>, <code>containers</code></td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (courseId, tag)</p>
+
+  <!-- COURSE CONTRIBUTOR -->
+  <h3 class="model" id="coursecontributor">CourseContributor <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Links a user to a course as a contributor. Any role can be a contributor — grants edit access to modules and content items regardless of global role.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course (cascade delete)</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td>addedAt</td><td>DateTime</td><td>Default now()</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (courseId, userId)</p>
+
+  <!-- MODULE -->
+  <h3 class="model" id="module">Module <span class="badge soft">soft-delete</span></h3>
+  <p class="desc">A chapter or section inside a course. Ordered by sortOrder.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course (cascade delete)</td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>description</td><td>String?</td><td></td></tr>
+      <tr><td>sortOrder</td><td>Int</td><td>Default 0</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>deletedAt</td><td>DateTime?</td><td>Soft-delete sentinel</td></tr>
+    </tbody>
+  </table>
+
+  <!-- CONTENT ITEM -->
+  <h3 class="model" id="contentitem">ContentItem <span class="badge soft">soft-delete</span></h3>
+  <p class="desc">A single learning unit inside a module — video, reading, assignment, quiz, etc.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">moduleId</td><td>UUID</td><td>FK → Module (cascade delete)</td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>contentType</td><td>String</td><td>e.g. <span class="tag">youtube_embed</span><span class="tag">pdf</span><span class="tag">text</span><span class="tag">assignment</span></td></tr>
+      <tr><td>url</td><td>String?</td><td>External URL for videos/links</td></tr>
+      <tr><td>s3Key</td><td>String?</td><td>S3 key for uploaded files</td></tr>
+      <tr><td>durationMinutes</td><td>Int?</td><td></td></tr>
+      <tr><td>sortOrder</td><td>Int</td><td>Default 0</td></tr>
+      <tr><td>isRequired</td><td>Boolean</td><td>Default true</td></tr>
+      <tr><td>summary</td><td>String?</td><td>Short text summary</td></tr>
+      <tr><td>keyIdeas</td><td>Json?</td><td>Structured list of key takeaways</td></tr>
+      <tr><td>body</td><td>String?</td><td>Long-form markdown body</td></tr>
+      <tr><td>topicAtAGlance</td><td>Json?</td><td>Structured quick-reference data</td></tr>
+      <tr><td>requiresSubmission</td><td>Boolean</td><td>Default false · if true, learner must submit work</td></tr>
+      <tr><td>allowedSubmissionTypes</td><td>Json?</td><td>Array: <span class="tag">gitlab_url</span><span class="tag">file_upload</span><span class="tag">text</span></td></tr>
+      <tr><td>submissionInstructions</td><td>String?</td><td>Shown to learner before submitting</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>deletedAt</td><td>DateTime?</td><td>Soft-delete sentinel</td></tr>
+    </tbody>
+  </table>
+
+  <!-- TOPIC RESOURCE -->
+  <h3 class="model" id="topicresource">TopicResource <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Supplementary links/readings attached to a content item (articles, videos, docs).</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">contentItemId</td><td>UUID</td><td>FK → ContentItem (cascade delete)</td></tr>
+      <tr><td>resourceType</td><td>String</td><td>e.g. <span class="tag">article</span><span class="tag">video</span><span class="tag">documentation</span></td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>url</td><td>String</td><td>External URL</td></tr>
+      <tr><td>author</td><td>String?</td><td></td></tr>
+      <tr><td>sourceLabel</td><td>String?</td><td>Display name of the source (e.g. <code>Medium</code>, <code>YouTube</code>)</td></tr>
+      <tr><td>durationMinutes</td><td>Int?</td><td>For video/audio resources</td></tr>
+      <tr><td>sortOrder</td><td>Int</td><td>Default 0</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <!-- SUBMISSION -->
+  <h3 class="model" id="submission">Submission <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">A learner's submitted work for a content item. One submission per user per item.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td class="fk">contentItemId</td><td>UUID</td><td>FK → ContentItem (cascade delete)</td></tr>
+      <tr><td>submissionType</td><td>String</td><td><span class="tag">gitlab_url</span><span class="tag">file_upload</span><span class="tag">text</span></td></tr>
+      <tr><td>gitlabUrl</td><td>String?</td><td>Required when type is <code>gitlab_url</code></td></tr>
+      <tr><td>s3Key</td><td>String?</td><td>Required when type is <code>file_upload</code></td></tr>
+      <tr><td>fileName</td><td>String?</td><td></td></tr>
+      <tr><td>fileSizeBytes</td><td>Int?</td><td></td></tr>
+      <tr><td>status</td><td>String</td><td><span class="tag">submitted</span><span class="tag">approved</span><span class="tag">rejected</span> · Default: submitted</td></tr>
+      <tr><td class="fk">reviewerId</td><td>UUID?</td><td>FK → User (set null on delete)</td></tr>
+      <tr><td>reviewerNotes</td><td>String?</td><td>Feedback from reviewer</td></tr>
+      <tr><td>reviewedAt</td><td>DateTime?</td><td></td></tr>
+      <tr><td>submittedAt</td><td>DateTime</td><td>Default now()</td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (userId, contentItemId) — one submission per user per item. Resubmission is an update, not a new row.</p>
+
+  <!-- ENROLLMENT -->
+  <h3 class="model" id="enrollment">Enrollment <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Tracks which users are enrolled in which courses.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course (cascade delete)</td></tr>
+      <tr><td>enrolledAt</td><td>DateTime</td><td>Default now()</td></tr>
+      <tr><td>completedAt</td><td>DateTime?</td><td>Stamped when the course is marked complete</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (userId, courseId)</p>
+
+  <!-- USER PROGRESS -->
+  <h3 class="model" id="userprogress">UserProgress <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Records completion of a single content item by a user. One row per user per item.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td class="fk">contentItemId</td><td>UUID</td><td>FK → ContentItem (cascade delete)</td></tr>
+      <tr><td>completedAt</td><td>DateTime</td><td>Default now()</td></tr>
+      <tr><td>timeSpentSec</td><td>Int?</td><td>Optional time-on-task measurement</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (userId, contentItemId)</p>
+
+  <!-- LEARNING PLAN -->
+  <h3 class="model" id="learningplan">LearningPlan <span class="badge soft">soft-delete</span></h3>
+  <p class="desc">A curated, ordered sequence of courses — a "learning path".</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td>title</td><td>String</td><td></td></tr>
+      <tr><td>description</td><td>String?</td><td></td></tr>
+      <tr><td>slug</td><td>String</td><td>Unique</td></tr>
+      <tr><td>isPublished</td><td>Boolean</td><td>Default false</td></tr>
+      <tr><td class="fk">createdBy</td><td>UUID</td><td>FK → User</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>deletedAt</td><td>DateTime?</td><td>Soft-delete sentinel</td></tr>
+    </tbody>
+  </table>
+
+  <!-- LEARNING PLAN ITEM -->
+  <h3 class="model" id="learningplanitem">LearningPlanItem <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">An ordered course within a learning plan.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">learningPlanId</td><td>UUID</td><td>FK → LearningPlan (cascade delete)</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course</td></tr>
+      <tr><td>sortOrder</td><td>Int</td><td>Default 0</td></tr>
+      <tr><td>isRequired</td><td>Boolean</td><td>Default true</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (learningPlanId, courseId)</p>
+
+  <!-- LEARNING PLAN ENROLLMENT -->
+  <h3 class="model" id="learningplanenrollment">LearningPlanEnrollment <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Tracks which users are enrolled in which learning plans.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td class="fk">learningPlanId</td><td>UUID</td><td>FK → LearningPlan</td></tr>
+      <tr><td>enrolledAt</td><td>DateTime</td><td>Default now()</td></tr>
+      <tr><td>completedAt</td><td>DateTime?</td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (userId, learningPlanId)</p>
+
+  <!-- IMPORT JOB -->
+  <h3 class="model" id="importjob">ImportJob <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Tracks curriculum file import operations (parse + commit).</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">createdBy</td><td>UUID</td><td>FK → User</td></tr>
+      <tr><td>fileType</td><td>String</td><td>e.g. <code>md</code>, <code>pdf</code></td></tr>
+      <tr><td>s3Key</td><td>String</td><td>Location of the uploaded file</td></tr>
+      <tr><td>status</td><td>String</td><td><span class="tag">pending</span><span class="tag">processing</span><span class="tag">done</span><span class="tag">failed</span></td></tr>
+      <tr><td>previewData</td><td>Json?</td><td>Parsed preview data (Course/Module/ContentItem shape)</td></tr>
+      <tr><td>errorDetail</td><td>Json?</td><td>Error info if the import failed</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID?</td><td>FK → Course · populated after commit</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <!-- AUDIT LOG -->
+  <h3 class="model" id="auditlog">AuditLog <span class="badge hard">append-only</span></h3>
+  <p class="desc">Append-only log of significant actions for compliance and debugging.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">actorId</td><td>UUID</td><td>FK → User who performed the action</td></tr>
+      <tr><td>action</td><td>String</td><td>e.g. <code>course.create</code>, <code>user.role_change</code></td></tr>
+      <tr><td>entityType</td><td>String</td><td>e.g. <code>Course</code>, <code>User</code></td></tr>
+      <tr><td>entityId</td><td>String?</td><td>ID of the affected entity</td></tr>
+      <tr><td>metadata</td><td>Json?</td><td>Extra context (old/new values, etc.)</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <!-- BATCH -->
+  <h3 class="model" id="batch">Batch <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">A managed training cohort — groups users together and assigns courses to them with optional start/end dates. Adding users or courses to a batch auto-enrolls the relevant parties.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td>name</td><td>String</td><td>e.g. <code>New Hire Onboarding — Jan 2025</code></td></tr>
+      <tr><td>description</td><td>String?</td><td></td></tr>
+      <tr><td>startDate</td><td>DateTime?</td><td>Optional · display-only, does not gate access</td></tr>
+      <tr><td>endDate</td><td>DateTime?</td><td>Optional · after this date, incomplete members are flagged overdue in the dashboard</td></tr>
+      <tr><td class="fk">createdBy</td><td>UUID</td><td>FK → User · manager or admin who created the batch</td></tr>
+      <tr><td>createdAt</td><td>DateTime</td><td></td></tr>
+      <tr><td>updatedAt</td><td>DateTime</td><td></td></tr>
+    </tbody>
+  </table>
+  <div class="note">Access is never revoked after <code>endDate</code>. The <code>GET /api/batches/:id/progress</code> endpoint surfaces overdue status — it is reporting only.</div>
+
+  <!-- BATCH MEMBER -->
+  <h3 class="model" id="batchmember">BatchMember <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Join table linking a user to a batch. Adding a user to a batch automatically enrolls them in all courses currently assigned to that batch.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">batchId</td><td>UUID</td><td>FK → Batch (cascade delete)</td></tr>
+      <tr><td class="fk">userId</td><td>UUID</td><td>FK → User (cascade delete)</td></tr>
+      <tr><td>addedAt</td><td>DateTime</td><td>Default now()</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (batchId, userId)</p>
+
+  <!-- BATCH COURSE -->
+  <h3 class="model" id="batchcourse">BatchCourse <span class="badge hard">hard-delete</span></h3>
+  <p class="desc">Join table linking a course to a batch. Adding a course to a batch automatically enrolls all current batch members in that course.</p>
+  <table>
+    <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="pk">id</td><td>UUID</td><td>Primary key</td></tr>
+      <tr><td class="fk">batchId</td><td>UUID</td><td>FK → Batch (cascade delete)</td></tr>
+      <tr><td class="fk">courseId</td><td>UUID</td><td>FK → Course (cascade delete)</td></tr>
+      <tr><td>addedAt</td><td>DateTime</td><td>Default now()</td></tr>
+    </tbody>
+  </table>
+  <p class="unique-note">Unique constraint: (batchId, courseId)</p>
+
+  <!-- DESIGN DECISIONS -->
+  <h2 class="section" id="decisions">Key Design Decisions</h2>
+  <div class="decisions">
+    <table>
+      <thead><tr><th>Decision</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td><code>azureOid</code> as lookup key, not email</td><td>Email can change; Azure OID never does</td></tr>
+        <tr><td>Soft-delete on User, Course, Module, ContentItem, LearningPlan</td><td>Preserves history and foreign key integrity</td></tr>
+        <tr><td>Hard delete on Track, TopicResource, Enrollment, UserProgress, Submission</td><td>These don't need audit trails; hard delete is simpler</td></tr>
+        <tr><td>One submission per user per content item (unique constraint)</td><td>Enforced at DB level; resubmission is an update, not a new row</td></tr>
+        <tr><td>CourseContributor with no role column</td><td>Contributor access is binary — you either have it or you don't</td></tr>
+        <tr><td>LearningPlan separate from Course</td><td>A plan is a meta-layer grouping courses; courses can belong to multiple plans</td></tr>
+        <tr><td>Batch separate from LearningPlan</td><td>LearningPlan is content-centric (a reusable curriculum); Batch is people-centric (a time-bound cohort). They serve different purposes and can be used independently or together</td></tr>
+        <tr><td>Hard delete on Batch, BatchMember, BatchCourse</td><td>Batches are operational records; history is tracked via Enrollment timestamps, not batch soft-deletes</td></tr>
+        <tr><td><code>endDate</code> does not revoke course access</td><td>After endDate, users remain enrolled. The progress endpoint surfaces overdue status — access control is never changed by a batch deadline</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  const links = document.querySelectorAll('.sidebar a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('h3[id], h2[id]').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

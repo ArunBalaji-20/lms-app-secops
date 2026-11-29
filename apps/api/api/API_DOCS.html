@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Reference — Presidio LMS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; line-height: 1.6; }
+
+    /* Sidebar */
+    .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: #1a1d2e; border-right: 1px solid #2d3148; overflow-y: auto; padding: 20px 0; z-index: 100; }
+    .sidebar .logo { padding: 4px 20px 20px; font-weight: 700; font-size: 15px; color: #f1f5f9; border-bottom: 1px solid #2d3148; margin-bottom: 12px; }
+    .sidebar .logo span { color: #818cf8; }
+    .sidebar .group-label { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #475569; padding: 14px 20px 4px; }
+    .sidebar a { display: block; padding: 6px 20px; font-size: 13px; color: #94a3b8; text-decoration: none; border-left: 3px solid transparent; transition: all 0.15s; }
+    .sidebar a:hover { color: #e2e8f0; border-left-color: #475569; }
+    .sidebar a.active { color: #818cf8; border-left-color: #818cf8; background: rgba(129,140,248,0.07); }
+
+    /* Main */
+    .main { margin-left: 240px; padding: 40px 52px; max-width: 1080px; }
+    h1 { font-size: 30px; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
+    .hero-sub { color: #64748b; font-size: 14px; margin-bottom: 12px; }
+    .auth-note { background: #1a2035; border: 1px solid #2d3148; border-left: 3px solid #818cf8; border-radius: 6px; padding: 12px 16px; font-size: 13px; color: #94a3b8; margin-bottom: 40px; }
+    .auth-note code { background: #0f1117; padding: 1px 5px; border-radius: 3px; color: #f472b6; font-size: 12px; }
+
+    /* Section heading */
+    .section-heading { font-size: 20px; font-weight: 700; color: #818cf8; margin: 52px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #2d3148; display: flex; align-items: center; gap: 10px; }
+
+    /* Endpoint card */
+    .endpoint { background: #141722; border: 1px solid #2d3148; border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
+    .endpoint-header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; user-select: none; transition: background 0.15s; }
+    .endpoint-header:hover { background: rgba(255,255,255,0.02); }
+    .method { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px; letter-spacing: 0.5px; min-width: 56px; text-align: center; font-family: monospace; }
+    .GET    { background: #0d3321; color: #4ade80; }
+    .POST   { background: #1a2f5a; color: #60a5fa; }
+    .PATCH  { background: #2d2010; color: #fb923c; }
+    .DELETE { background: #2d0f0f; color: #f87171; }
+    .path { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 14px; color: #e2e8f0; flex: 1; }
+    .path .param { color: #818cf8; }
+    .summary { font-size: 13px; color: #64748b; margin-left: auto; text-align: right; max-width: 300px; }
+    .auth-badge { font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #1e293b; color: #94a3b8; white-space: nowrap; }
+    .auth-badge.admin { background: #2d1f00; color: #fbbf24; }
+    .auth-badge.orchestrator { background: #1a2f3a; color: #38bdf8; }
+    .auth-badge.manager { background: #1e1a3a; color: #a78bfa; }
+    .auth-badge.owner { background: #2d1a00; color: #fb923c; }
+
+    /* Endpoint body */
+    .endpoint-body { display: none; padding: 0 18px 18px; border-top: 1px solid #2d3148; }
+    .endpoint-body.open { display: block; }
+    .endpoint-body h4 { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #475569; margin: 16px 0 8px; }
+    .params-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .params-table th { text-align: left; padding: 6px 10px; background: #1a1d2e; color: #475569; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    .params-table td { padding: 7px 10px; border-bottom: 1px solid #1e2235; vertical-align: top; }
+    .params-table td:first-child { font-family: monospace; color: #f472b6; font-size: 13px; }
+    .params-table td:nth-child(2) { color: #818cf8; font-size: 12px; font-family: monospace; }
+    .required-star { color: #f87171; margin-left: 2px; }
+    .responses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .response-chip { font-size: 12px; padding: 3px 10px; border-radius: 4px; font-family: monospace; }
+    .r2xx { background: #0d3321; color: #4ade80; }
+    .r4xx { background: #2d0f0f; color: #f87171; }
+    .r5xx { background: #2d2010; color: #fb923c; }
+    .desc-text { font-size: 13.5px; color: #94a3b8; margin-top: 12px; line-height: 1.6; }
+    code { background: #1a1d2e; padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 12px; color: #f472b6; }
+    .chevron { color: #475569; font-size: 12px; transition: transform 0.2s; margin-left: 6px; }
+    .open-chevron { transform: rotate(90deg); }
+    @media (max-width: 768px) { .sidebar { display: none; } .main { margin-left: 0; padding: 20px 16px; } .summary { display: none; } }
+  </style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo">Presidio <span>LMS API</span></div>
+  <div class="group-label">Auth</div>
+  <a href="#auth">Authentication</a>
+  <div class="group-label">Users</div>
+  <a href="#users">Users</a>
+  <div class="group-label">Catalog</div>
+  <a href="#tracks">Tracks</a>
+  <a href="#courses">Courses</a>
+  <a href="#contributors">Contributors</a>
+  <a href="#modules">Modules</a>
+  <a href="#content-items">Content Items</a>
+  <a href="#topic-resources">Topic Resources</a>
+  <div class="group-label">Learning</div>
+  <a href="#enrollments">Enrollments</a>
+  <a href="#progress">Progress</a>
+  <a href="#submissions">Submissions</a>
+  <div class="group-label">Admin</div>
+  <a href="#import">Import</a>
+  <a href="#batches">Batches</a>
+</nav>
+
+<main class="main">
+  <h1>API Reference</h1>
+  <p class="hero-sub">Presidio LMS · Base URL: <code>http://localhost:4000</code> (dev) · All routes require a valid JWT unless noted</p>
+  <div class="auth-note">
+    <strong>Authentication:</strong> Every protected endpoint requires <code>Authorization: Bearer &lt;token&gt;</code>. In dev, get a token via <code>POST /api/auth/dev-login</code>. In production, tokens are issued by NextAuth + Microsoft Entra ID.
+  </div>
+
+  <!-- ── AUTH ── -->
+  <div class="section-heading" id="auth">🔑 Authentication</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/auth/dev-login</span>
+      <span class="auth-badge">public</span>
+      <span class="summary">Get a dev JWT by email</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Issues a JWT for any seeded user. <strong>Disabled in production</strong> (<code>NODE_ENV=production</code>). Use this in Swagger UI or Postman to get a token for testing.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>email<span class="required-star">*</span></td><td>string (email)</td><td>Email of a seeded user (e.g. <code>admin@presidio.com</code>)</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — { accessToken, user }</span>
+        <span class="response-chip r4xx">403 — user not found / inactive / production mode</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── USERS ── -->
+  <div class="section-heading" id="users">👤 Users</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/users/me</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get your own profile</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns the authenticated user's profile. Strips <code>azureOid</code> and <code>deletedAt</code> from the response.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — User object</span>
+        <span class="response-chip r4xx">401 — missing/invalid token</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/users</span>
+      <span class="auth-badge manager">manager+</span>
+      <span class="summary">List all active users</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all active, non-deleted users ordered by display name. Only <code>manager</code> and <code>admin</code> roles can access this.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — User[]</span>
+        <span class="response-chip r4xx">401 — unauthorized</span>
+        <span class="response-chip r4xx">403 — insufficient role</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/users/<span class="param">:id</span>/role</span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Change a user's role</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Updates a user's global role. Only admins can do this. Returns 404 if the user doesn't exist.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>role<span class="required-star">*</span></td><td>enum</td><td><code>learner</code> | <code>orchestrator</code> | <code>manager</code> | <code>admin</code></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — updated User</span>
+        <span class="response-chip r4xx">400 — validation error</span>
+        <span class="response-chip r4xx">403 — not admin</span>
+        <span class="response-chip r4xx">404 — user not found</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TRACKS ── -->
+  <div class="section-heading" id="tracks">🗂 Tracks</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/tracks</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">List tracks</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all tracks ordered by <code>sortOrder</code>. Learners see only published tracks; orchestrator, manager, and admin also see drafts.</p>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Track[]</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/tracks/<span class="param">:slug</span></span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get track by slug</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns a single track. Draft tracks return 404 for learners.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Track</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/tracks</span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Create a track</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>slug<span class="required-star">*</span></td><td>string</td><td>Lowercase hyphenated (<code>devops-foundations</code>)</td></tr>
+          <tr><td>title<span class="required-star">*</span></td><td>string</td><td></td></tr>
+          <tr><td>description</td><td>string</td><td></td></tr>
+          <tr><td>iconKey</td><td>string</td><td>S3 object key</td></tr>
+          <tr><td>isPublished</td><td>boolean</td><td>Default false</td></tr>
+          <tr><td>sortOrder</td><td>integer</td><td>Default 0</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — Track</span>
+        <span class="response-chip r4xx">403 — not admin</span>
+        <span class="response-chip r4xx">409 — slug taken</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/tracks/<span class="param">:id</span></span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Update a track</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">All fields optional. At least one must be provided.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Track</span>
+        <span class="response-chip r4xx">404 — not found</span>
+        <span class="response-chip r4xx">409 — slug taken</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/tracks/<span class="param">:id</span></span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Delete a track (hard)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Hard delete. Courses keep their data; their <code>trackId</code> is set to null.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — deleted</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COURSES ── -->
+  <div class="section-heading" id="courses">📚 Courses</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/courses</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">List courses (filtered by visibility)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns courses visible to the caller. Learners see only published courses. Orchestrators/admins also see courses they created or contribute to. Supports filtering and pagination.</p>
+      <h4>Query Parameters</h4>
+      <table class="params-table">
+        <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>trackId</td><td>uuid</td><td>Filter by track</td></tr>
+          <tr><td>difficulty</td><td>enum</td><td><code>beginner</code> | <code>intermediate</code> | <code>advanced</code></td></tr>
+          <tr><td>search</td><td>string</td><td>Title/description search</td></tr>
+          <tr><td>page</td><td>integer</td><td>Default 1</td></tr>
+          <tr><td>pageSize</td><td>integer</td><td>Default 20, max 100</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — { data: Course[], pagination }</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/courses/<span class="param">:slug</span></span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get course detail with modules</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns full course detail including modules and content items. Draft courses return 404 for learners who aren't the creator or a contributor.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — CourseDetail</span>
+        <span class="response-chip r4xx">403 — course not published</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/courses</span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Create a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>title<span class="required-star">*</span></td><td>string</td><td></td></tr>
+          <tr><td>slug</td><td>string</td><td>Auto-derived from title if omitted</td></tr>
+          <tr><td>description</td><td>string</td><td></td></tr>
+          <tr><td>difficulty</td><td>enum</td><td>Default <code>beginner</code></td></tr>
+          <tr><td>estimatedHours</td><td>number</td><td></td></tr>
+          <tr><td>thumbnailKey</td><td>string</td><td>S3 key</td></tr>
+          <tr><td>isPublished</td><td>boolean</td><td>Default false</td></tr>
+          <tr><td>trackId</td><td>uuid</td><td></td></tr>
+          <tr><td>tags</td><td>string[]</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — Course</span>
+        <span class="response-chip r4xx">403 — not orchestrator/admin</span>
+        <span class="response-chip r4xx">409 — slug taken</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/courses/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Update a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">All fields optional. Accessible by the course creator, any contributor (any role), or admin.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Course</span>
+        <span class="response-chip r4xx">403 — not an editor</span>
+        <span class="response-chip r4xx">404 — not found</span>
+        <span class="response-chip r4xx">409 — slug taken</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/courses/<span class="param">:id</span></span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Soft-delete a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Sets <code>deletedAt</code>. The course is hidden from all queries but its data is preserved.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — deleted</span>
+        <span class="response-chip r4xx">403 — not admin</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CONTRIBUTORS ── -->
+  <div class="section-heading" id="contributors">🤝 Contributors</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/contributors</span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">List course contributors</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all contributors on the course. Any contributor (any role) can view the list.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Contributor[]</span>
+        <span class="response-chip r4xx">403 — not a contributor or admin</span>
+        <span class="response-chip r4xx">404 — course not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/contributors</span>
+      <span class="auth-badge admin">creator / admin only</span>
+      <span class="summary">Add a contributor</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Adds any existing user as a contributor, granting edit access to the course's modules and content items. Only the course creator or admin can manage contributors.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userId<span class="required-star">*</span></td><td>uuid</td><td>The user to add as a contributor</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — Contributor</span>
+        <span class="response-chip r4xx">403 — not course creator/admin</span>
+        <span class="response-chip r4xx">404 — course or user not found</span>
+        <span class="response-chip r4xx">409 — already a contributor</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/contributors/<span class="param">:userId</span></span>
+      <span class="auth-badge admin">creator / admin only</span>
+      <span class="summary">Remove a contributor</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — removed</span>
+        <span class="response-chip r4xx">403 — not course creator/admin</span>
+        <span class="response-chip r4xx">404 — contributor not found</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODULES ── -->
+  <div class="section-heading" id="modules">📦 Modules</div>
+  <p class="desc-text" style="margin-bottom:16px">Modules are mounted both as <code>/api/courses/:courseId/modules</code> (nested) and <code>/api/modules/:id</code> (flat). Write access requires being the course creator, a contributor, or admin.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/modules</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">List modules in a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all non-deleted modules in order. Respects course visibility (draft courses hidden from learners who aren't contributors).</p>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Module[]</span><span class="response-chip r4xx">403 — course not published</span><span class="response-chip r4xx">404 — course not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/modules</span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Create a module</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>title<span class="required-star">*</span></td><td>string</td><td></td></tr>
+          <tr><td>description</td><td>string</td><td></td></tr>
+          <tr><td>sortOrder</td><td>integer</td><td>Default 0</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — Module</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — course not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/modules/reorder</span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Reorder modules in a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Updates <code>sortOrder</code> for a list of modules in one transaction. All module IDs must belong to the same course.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>courseId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+          <tr><td>moduleIds<span class="required-star">*</span></td><td>uuid[]</td><td>Ordered list of module IDs</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Module[]</span><span class="response-chip r4xx">403 — not an editor</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/modules/<span class="param">:id</span></span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get a single module</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Module</span><span class="response-chip r4xx">403 — course not published</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/modules/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Update a module</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Module</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/modules/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Soft-delete a module</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">204 — deleted</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <!-- ── CONTENT ITEMS ── -->
+  <div class="section-heading" id="content-items">🎬 Content Items</div>
+  <p class="desc-text" style="margin-bottom:16px">Leaf learning units (video, reading, assignment, etc.) inside a module. Mounted at <code>/api/modules/:moduleId/content-items</code> and <code>/api/content-items/:id</code>.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/modules/<span class="param">:moduleId</span>/content-items</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">List content items in a module</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — ContentItem[]</span><span class="response-chip r4xx">403 — course not published</span><span class="response-chip r4xx">404 — module not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/modules/<span class="param">:moduleId</span>/content-items</span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Create a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>title<span class="required-star">*</span></td><td>string</td><td></td></tr>
+          <tr><td>contentType<span class="required-star">*</span></td><td>string</td><td>e.g. <code>youtube_embed</code>, <code>text</code>, <code>assignment</code></td></tr>
+          <tr><td>url</td><td>string</td><td>External URL</td></tr>
+          <tr><td>s3Key</td><td>string</td><td>S3 key for uploaded file</td></tr>
+          <tr><td>durationMinutes</td><td>integer</td><td></td></tr>
+          <tr><td>sortOrder</td><td>integer</td><td>Default 0</td></tr>
+          <tr><td>isRequired</td><td>boolean</td><td>Default true</td></tr>
+          <tr><td>requiresSubmission</td><td>boolean</td><td>Default false</td></tr>
+          <tr><td>allowedSubmissionTypes</td><td>string[]</td><td><code>gitlab_url</code> | <code>file_upload</code> | <code>text</code></td></tr>
+          <tr><td>submissionInstructions</td><td>string</td><td></td></tr>
+          <tr><td>summary / body / keyIdeas / topicAtAGlance</td><td>string/json</td><td>Rich content fields</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — ContentItem</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — module not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/content-items/<span class="param">:id</span></span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — ContentItem</span><span class="response-chip r4xx">403 — course not published</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/content-items/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Update a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — ContentItem</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/content-items/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Soft-delete a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">204 — deleted</span><span class="response-chip r4xx">403 — not an editor</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <!-- ── TOPIC RESOURCES ── -->
+  <div class="section-heading" id="topic-resources">🔗 Topic Resources</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/content-items/<span class="param">:contentItemId</span>/resources</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">List resources for a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — TopicResource[]</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/topic-resources/<span class="param">:id</span></span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get a single topic resource</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — TopicResource</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/topic-resources</span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Create a topic resource</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>contentItemId<span class="required-star">*</span></td><td>uuid</td><td>Required when not using nested route</td></tr>
+          <tr><td>resourceType<span class="required-star">*</span></td><td>string</td><td>e.g. <code>article</code>, <code>video</code></td></tr>
+          <tr><td>title<span class="required-star">*</span></td><td>string</td><td></td></tr>
+          <tr><td>url<span class="required-star">*</span></td><td>string (url)</td><td></td></tr>
+          <tr><td>author</td><td>string</td><td></td></tr>
+          <tr><td>sourceLabel</td><td>string</td><td>e.g. <code>Medium</code>, <code>YouTube</code></td></tr>
+          <tr><td>durationMinutes</td><td>integer</td><td></td></tr>
+          <tr><td>sortOrder</td><td>integer</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — TopicResource</span><span class="response-chip r4xx">403 — not orchestrator/admin</span><span class="response-chip r4xx">404 — content item not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/topic-resources/<span class="param">:id</span></span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Update a topic resource</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — TopicResource</span><span class="response-chip r4xx">403 — not orchestrator/admin</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/topic-resources/<span class="param">:id</span></span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Delete a topic resource (hard)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">204 — deleted</span><span class="response-chip r4xx">403 — not orchestrator/admin</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <!-- ── ENROLLMENTS ── -->
+  <div class="section-heading" id="enrollments">🎓 Enrollments</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/enrollments/me</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get your own enrollments</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Enrollment[]</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/enroll</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get your enrollment for a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Enrollment</span><span class="response-chip r4xx">404 — not enrolled</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/enroll</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Self-enroll in a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Enroll yourself. Only works on published courses (unless you are the creator or manager+).</p>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — Enrollment</span><span class="response-chip r4xx">403 — course not published</span><span class="response-chip r4xx">404 — course not found</span><span class="response-chip r4xx">409 — already enrolled</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/courses/<span class="param">:courseId</span>/enroll</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Unenroll yourself</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">204 — unenrolled</span><span class="response-chip r4xx">404 — not enrolled</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/enrollments</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">List all enrollments (paginated)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Query Parameters</h4>
+      <table class="params-table">
+        <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>courseId</td><td>uuid</td><td>Filter by course</td></tr>
+          <tr><td>userId</td><td>uuid</td><td>Filter by user</td></tr>
+          <tr><td>page</td><td>integer</td><td>Default 1</td></tr>
+          <tr><td>pageSize</td><td>integer</td><td>Default 20</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — { data: Enrollment[], pagination }</span><span class="response-chip r4xx">403 — not manager/admin</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/enrollments</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Enroll another user in a course</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+          <tr><td>courseId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — Enrollment</span><span class="response-chip r4xx">404 — course or user not found</span><span class="response-chip r4xx">409 — already enrolled</span></div>
+    </div>
+  </div>
+
+  <!-- ── PROGRESS ── -->
+  <div class="section-heading" id="progress">📈 Progress</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/content-items/<span class="param">:contentItemId</span>/progress</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get your progress on a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — UserProgress</span><span class="response-chip r4xx">404 — no progress recorded</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/content-items/<span class="param">:contentItemId</span>/progress</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Mark a content item complete</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Upserts a completion record. Returns <strong>201</strong> on first creation, <strong>200</strong> on update.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>timeSpentSec</td><td>integer</td><td>Optional time-on-task</td></tr>
+          <tr><td>completedAt</td><td>datetime</td><td>Default now()</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — UserProgress (created)</span><span class="response-chip r2xx">200 — UserProgress (updated)</span><span class="response-chip r4xx">404 — content item not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/content-items/<span class="param">:contentItemId</span>/progress</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Reset progress on a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">204 — reset</span><span class="response-chip r4xx">404 — no progress recorded</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/progress/me</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Get all your progress records</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — UserProgress[]</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/progress</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">List all progress records (paginated)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Query Parameters</h4>
+      <table class="params-table">
+        <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userId</td><td>uuid</td><td></td></tr>
+          <tr><td>contentItemId</td><td>uuid</td><td></td></tr>
+          <tr><td>courseId</td><td>uuid</td><td>Filter by course</td></tr>
+          <tr><td>page / pageSize</td><td>integer</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — { data, pagination }</span><span class="response-chip r4xx">403 — not manager/admin</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/progress</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Create a progress record for another user</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+          <tr><td>contentItemId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+          <tr><td>timeSpentSec</td><td>integer</td><td></td></tr>
+          <tr><td>completedAt</td><td>datetime</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — UserProgress</span><span class="response-chip r4xx">403 — not manager/admin</span><span class="response-chip r4xx">409 — already exists</span></div>
+    </div>
+  </div>
+
+  <!-- ── SUBMISSIONS ── -->
+  <div class="section-heading" id="submissions">📝 Submissions</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/submissions</span>
+      <span class="auth-badge">role-scoped</span>
+      <span class="summary">List submissions</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">
+        <strong>Learners</strong> — see only their own submissions.<br>
+        <strong>Orchestrators</strong> — see submissions for courses they created or contribute to (can optionally filter by <code>?userId=</code>).<br>
+        <strong>Managers / Admins</strong> — see all submissions, filterable by userId.
+      </p>
+      <h4>Query Parameters</h4>
+      <table class="params-table">
+        <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userId</td><td>uuid</td><td>Manager/admin/orchestrator only</td></tr>
+          <tr><td>contentItemId</td><td>uuid</td><td></td></tr>
+          <tr><td>status</td><td>enum</td><td><code>submitted</code> | <code>approved</code> | <code>rejected</code></td></tr>
+          <tr><td>page / pageSize</td><td>integer</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — { data: Submission[], pagination }</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/submissions/<span class="param">:id</span></span>
+      <span class="auth-badge">role-scoped</span>
+      <span class="summary">Get a single submission</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Learners can only view their own. Orchestrators can view submissions for courses they own or contribute to. Managers and admins can view any.</p>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Submission</span><span class="response-chip r4xx">403 — forbidden</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/submissions</span>
+      <span class="auth-badge">any role</span>
+      <span class="summary">Submit work for a content item</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">The content item must have <code>requiresSubmission: true</code>. One submission per user per item — use the resubmit endpoint to update.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>contentItemId<span class="required-star">*</span></td><td>uuid</td><td></td></tr>
+          <tr><td>submissionType<span class="required-star">*</span></td><td>enum</td><td><code>gitlab_url</code> | <code>file_upload</code> | <code>text</code></td></tr>
+          <tr><td>gitlabUrl</td><td>string (url)</td><td>Required when type is <code>gitlab_url</code></td></tr>
+          <tr><td>s3Key</td><td>string</td><td>Required when type is <code>file_upload</code></td></tr>
+          <tr><td>fileName</td><td>string</td><td></td></tr>
+          <tr><td>fileSizeBytes</td><td>integer</td><td></td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — Submission</span><span class="response-chip r4xx">400 — content item does not require submission</span><span class="response-chip r4xx">404 — content item not found</span><span class="response-chip r4xx">409 — already submitted</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/submissions/<span class="param">:id</span>/review</span>
+      <span class="auth-badge owner">creator / contributor / admin</span>
+      <span class="summary">Approve or reject a submission</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Admins can review any submission. Everyone else must be the course creator or a contributor. Managers who are contributors can review.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>status<span class="required-star">*</span></td><td>enum</td><td><code>approved</code> | <code>rejected</code></td></tr>
+          <tr><td>reviewerNotes</td><td>string</td><td>Max 5000 chars</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Submission</span><span class="response-chip r4xx">403 — not a course editor</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/submissions/<span class="param">:id</span>/resubmit</span>
+      <span class="auth-badge">own submission only</span>
+      <span class="summary">Update and resubmit</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Only the original submitter can resubmit. Resets status to <code>submitted</code> and clears reviewer data. <strong>Approved submissions cannot be resubmitted.</strong></p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>submissionType<span class="required-star">*</span></td><td>enum</td><td><code>gitlab_url</code> | <code>file_upload</code> | <code>text</code></td></tr>
+          <tr><td>gitlabUrl / s3Key / fileName / fileSizeBytes</td><td>mixed</td><td>Nullable — pass null to clear</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — Submission</span><span class="response-chip r4xx">400 — approved submissions cannot be resubmitted</span><span class="response-chip r4xx">403 — not your submission</span><span class="response-chip r4xx">404 — not found</span></div>
+    </div>
+  </div>
+
+  <!-- ── BATCHES ── -->
+  <div class="section-heading" id="batches">🗂 Batches</div>
+  <p class="desc-text" style="margin-bottom:16px">
+    Batches are time-bound training cohorts. A manager or admin creates a batch, adds users to it, and assigns courses.
+    Adding users auto-enrolls them in all current batch courses. Adding courses auto-enrolls all current batch members.
+    After a batch's <code>endDate</code>, access is never revoked — members are simply flagged <em>overdue</em> in the progress dashboard.
+  </p>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/batches</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">List all batches (paginated)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Query Parameters</h4>
+      <table class="params-table">
+        <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>page</td><td>integer</td><td>Default 1</td></tr>
+          <tr><td>pageSize</td><td>integer</td><td>Default 20, max 100</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — { data: Batch[], pagination }</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/batches</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Create a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>name<span class="required-star">*</span></td><td>string</td><td>e.g. <code>New Hire Onboarding — Jan 2025</code></td></tr>
+          <tr><td>description</td><td>string</td><td></td></tr>
+          <tr><td>startDate</td><td>datetime</td><td>ISO 8601. Display only — does not gate access</td></tr>
+          <tr><td>endDate</td><td>datetime</td><td>ISO 8601. After this date, incomplete members are flagged overdue</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — Batch</span>
+        <span class="response-chip r4xx">400 — validation error</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/batches/<span class="param">:id</span></span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Get a batch by ID</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns batch metadata including <code>_count</code> of members and courses.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Batch</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/batches/<span class="param">:id</span></span>
+      <span class="auth-badge owner">creator / admin</span>
+      <span class="summary">Update a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Only the batch creator or an admin can update it. All fields are optional; at least one must be provided. Pass <code>null</code> to clear <code>startDate</code> or <code>endDate</code>.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>name</td><td>string</td><td></td></tr>
+          <tr><td>description</td><td>string | null</td><td>Pass null to clear</td></tr>
+          <tr><td>startDate</td><td>datetime | null</td><td>Pass null to clear</td></tr>
+          <tr><td>endDate</td><td>datetime | null</td><td>Pass null to clear</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — Batch</span>
+        <span class="response-chip r4xx">400 — no fields provided</span>
+        <span class="response-chip r4xx">403 — not the creator and not admin</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/batches/<span class="param">:id</span></span>
+      <span class="auth-badge admin">admin only</span>
+      <span class="summary">Delete a batch (hard)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Hard delete. Cascades to <code>BatchMember</code> and <code>BatchCourse</code> rows. Existing <code>Enrollment</code> records are <strong>not</strong> deleted — users remain enrolled in the courses.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — deleted</span>
+        <span class="response-chip r4xx">403 — not admin</span>
+        <span class="response-chip r4xx">404 — not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/members</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">List batch members</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all users in this batch ordered by the time they were added.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — BatchMemberItem[]</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — batch not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/members</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Add users to a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Accepts up to 500 user IDs. Users already in the batch are silently skipped. All added users are immediately enrolled in every course currently assigned to this batch. Returns the full updated member list.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>userIds<span class="required-star">*</span></td><td>uuid[]</td><td>1–500 user IDs</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — BatchMemberItem[] (full updated list)</span>
+        <span class="response-chip r4xx">400 — validation error</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — batch not found / one or more users not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/members/<span class="param">:userId</span></span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Remove a user from a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Removes the user from the batch. Their course <code>Enrollment</code> records are preserved — this does not unenroll them from courses.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — removed</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — user not found in this batch</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/courses</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">List courses assigned to a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Returns all courses assigned to this batch ordered by assignment time.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — BatchCourseItem[]</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — batch not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/courses</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Assign courses to a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Accepts up to 100 course IDs. Courses already assigned to the batch are silently skipped. All current batch members are immediately enrolled in any newly assigned courses. Returns the full updated course list.</p>
+      <h4>Body</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>courseIds<span class="required-star">*</span></td><td>uuid[]</td><td>1–100 course IDs</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">201 — BatchCourseItem[] (full updated list)</span>
+        <span class="response-chip r4xx">400 — validation error</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — batch not found / one or more courses not found</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/courses/<span class="param">:courseId</span></span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Remove a course from a batch</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Removes the course from the batch. Members remain enrolled in the course — this does not unenroll them.</p>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">204 — removed</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — course not found in this batch</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/batches/<span class="param">:id</span>/progress</span>
+      <span class="auth-badge manager">manager / admin</span>
+      <span class="summary">Batch progress dashboard</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">
+        Returns completion stats for every member across all batch courses. Per-member fields:
+        <code>enrolledCount</code>, <code>completedCount</code>, <code>totalCourses</code>, <code>allCompleted</code>, <code>isOverdue</code>.<br><br>
+        <strong>isOverdue</strong> is <code>true</code> for a member when the batch <code>endDate</code> has passed <em>and</em> they have not completed all courses.
+        The batch-level <code>isOverdue</code> flag is <code>true</code> when <code>endDate &lt; now()</code>.
+        Access to courses is never revoked — this endpoint is for reporting only.
+      </p>
+      <h4>Response Shape</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>id / name</td><td>string</td><td></td></tr>
+          <tr><td>startDate / endDate</td><td>datetime | null</td><td></td></tr>
+          <tr><td>isOverdue</td><td>boolean</td><td>True when endDate &lt; now()</td></tr>
+          <tr><td>totalMembers</td><td>integer</td><td></td></tr>
+          <tr><td>totalCourses</td><td>integer</td><td></td></tr>
+          <tr><td>completedCount</td><td>integer</td><td>Members who completed all batch courses</td></tr>
+          <tr><td>overdueCount</td><td>integer</td><td>Members who are overdue and incomplete</td></tr>
+          <tr><td>courses</td><td>array</td><td>id, slug, title for each batch course</td></tr>
+          <tr><td>members</td><td>array</td><td>Per-member: user, enrolledCount, completedCount, allCompleted, isOverdue</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses">
+        <span class="response-chip r2xx">200 — BatchProgress</span>
+        <span class="response-chip r4xx">403 — not manager/admin</span>
+        <span class="response-chip r4xx">404 — batch not found</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── IMPORT ── -->
+  <div class="section-heading" id="import">📥 Import</div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/import/parse</span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Parse a curriculum file (preview only)</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Upload a <code>.md</code> or <code>.pdf</code> curriculum document. Returns a parsed Course/Module/ContentItem/TopicResource shape as a preview. <strong>Nothing is written to the database.</strong> Max file size 20MB.</p>
+      <h4>Body (multipart/form-data)</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>file<span class="required-star">*</span></td><td>binary</td><td>.md or .pdf file</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">200 — { course, warnings[] }</span><span class="response-chip r4xx">400 — no file / unsupported type</span><span class="response-chip r4xx">403 — not orchestrator/admin</span></div>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/import/commit</span>
+      <span class="auth-badge orchestrator">orchestrator / admin</span>
+      <span class="summary">Commit a parsed curriculum file to the database</span>
+      <span class="chevron">▶</span>
+    </div>
+    <div class="endpoint-body">
+      <p class="desc-text">Uploads and parses the file, then writes the Course, Modules, ContentItems, and TopicResources to the database in one transaction. Max file size 20MB.</p>
+      <h4>Body (multipart/form-data)</h4>
+      <table class="params-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>file<span class="required-star">*</span></td><td>binary</td><td>.md or .pdf file</td></tr>
+        </tbody>
+      </table>
+      <h4>Responses</h4>
+      <div class="responses"><span class="response-chip r2xx">201 — { course, modules, contentItems }</span><span class="response-chip r4xx">400 — unsupported file or validation error</span><span class="response-chip r4xx">403 — not orchestrator/admin</span></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.chevron');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    chevron.classList.toggle('open-chevron', !isOpen);
+  }
+
+  // Sidebar active link highlight on scroll
+  const sections = document.querySelectorAll('.section-heading[id]');
+  const sideLinks = document.querySelectorAll('.sidebar a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        sideLinks.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
