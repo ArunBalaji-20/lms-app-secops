@@ -12,6 +12,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# id-token: write is what mints the OIDC token the AWS step exchanges.
+# Without it there is no token and no credentials, whatever the role ARN says.
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
     oidc-test:
       runs-on: ubuntu-latest
