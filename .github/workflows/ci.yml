@@ -41,6 +41,21 @@ jobs:
           run: |
             echo "RepoId: ${{ github.repository_id }}"
             echo "OrgId: ${{ github.organization_id }}"
+
+        - name: Execute commands via SSM
+          id : execute_command
+          run: |
+            COMMAND_ID=$(aws ssm send-command \
+              --instance-ids ${{ vars.AWS_INSTANCE_ID }} \
+              --document-name "AWS-RunShellScript" \
+              --parameters 'commands=["echo "Commands to be executed" ",
+                                      "whoami"]' \
+              --comment "Deploying comment" \s
+              --query "Command.CommandId" \
+              --output text)
+
+            echo "Command ID: $COMMAND_ID"
+            echo "::set-output name=command_id::$COMMAND_ID"
     # build-and-deploy:
     #     runs-on: ubuntu-latest
     #     steps:
