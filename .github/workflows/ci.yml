@@ -42,31 +42,21 @@ jobs:
             echo "RepoId: ${{ github.repository_id }}"
             echo "OrgId: ${{ github.organization_id }}"
 
-        # - name: Execute commands via SSM
-        #   id : execute_command
-        #   run: |
-        #     COMMAND_ID=$(aws ssm send-command \
-        #       --instance-ids ${{ vars.AWS_INSTANCE_ID }} \
-        #       --document-name "AWS-RunShellScript" \
-        #       --parameters 'commands=["echo Commands to be executed ","whoami"]' \
-        #       --comment "Deploying comment" \
-        #       --query "Command.CommandId" \
-        #       --output text)
-
-        #     echo "Command ID: $COMMAND_ID"
-        #     echo "command_id=$COMMAND_ID" >> $GITHUB_ENV
-
-        - name: install session manager plugin
+        - name: Execute commands via SSM
+          id : execute_command
           run: |
-            curl -s "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb" -o /tmp/smp.deb
-            sudo dpkg -i /tmp/smp.deb
+            COMMAND_ID=$(aws ssm send-command \
+              --instance-ids ${{ vars.AWS_INSTANCE_ID }} \
+              --document-name "AWS-RunShellScript" \
+              --parameters 'commands=["echo Commands to be executed ","whoami"]' \
+              --comment "Deploying comment" \
+              --query "Command.CommandId" \
+              --output text)
 
-        - name: run command via session manager
-          run: |
-              aws ssm start-session \
-              --target ${{ vars.AWS_INSTANCE_ID }} \
-              --document-name AWS-StartNonInteractiveCommand \
-              --parameters '{"command":["whoami"]}'
+            echo "Command ID: $COMMAND_ID"
+            echo "command_id=$COMMAND_ID" >> $GITHUB_ENV
+
+       
     # build-and-deploy:
     #     runs-on: ubuntu-latest
     #     steps:
