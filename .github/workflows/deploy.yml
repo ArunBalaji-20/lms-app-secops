@@ -32,6 +32,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
+      # Needed only for deploy/compose.yaml, which is shipped to the host below.
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Resolve image tag
         id: tag
         run: |
@@ -67,9 +71,15 @@ jobs:
           REGION: ${{ env.AWS_REGION }}
           INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
         run: |
+          # base64 keeps the YAML out of the JSON quoting entirely. A compose
+          # file is ~1.5 KB encoded, far under SSM's 24,000-char limit.
+          COMPOSE_B64=$(base64 -w0 deploy/compose.yaml)
+
           cat > /tmp/ssm-params.json <<EOF
           {"commands":[
             "set -eu",
+            "mkdir -p /opt/lms",
+            "echo $COMPOSE_B64 | base64 -d > /opt/lms/compose.yaml",
             "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $REGISTRY",
             "cd /opt/lms",
             "export ECR_REGISTRY=$REGISTRY ECR_REPOSITORY=$REPO API_TAG=api-$SHA WEB_TAG=web-$SHA",

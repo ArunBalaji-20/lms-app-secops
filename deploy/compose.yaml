@@ -1,0 +1,50 @@
+# Deployed stack for the EC2 host. Shipped to /opt/lms/compose.yaml by
+# .github/workflows/deploy.yml on every deploy — do not edit it on the server,
+# the next deploy overwrites it.
+#
+# Image tags come from the deploy workflow, which exports ECR_REGISTRY,
+# ECR_REPOSITORY, API_TAG and WEB_TAG before running compose. Everything else
+# comes from /opt/lms/.env, which stays on the host and is never in git.
+name: lms
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: lms
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lms"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${API_TAG}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Only this service publishes a port: the /api/* rewrite baked into the
+  # image at build time proxies to the api service over the compose network.
+  web:
+    image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${WEB_TAG}
+    restart: unless-stopped
+    ports:
+      - "80:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
